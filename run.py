@@ -1,5 +1,6 @@
 import numpy as np
 import pygame
+import matplotlib.pyplot as plt
 from particle_sim import Particle, ParticleSim
 
 # Initialize pygame
@@ -16,11 +17,13 @@ clock = pygame.time.Clock()
 Simulation = ParticleSim()
 Simulation.set_boundaries(width=width/10, height=height/10, depth=1)
 Simulation.set_gravity(np.array([0., 10., 0.]))
+#Simulation.set_cor(0.9978) # The COR to roughly balance numerical error energy gain
 Simulation.add_particles([Particle(position=np.array([np.random.rand()*width/10, np.random.rand()*height/10, .5]),
                                     velocity=np.array([20*np.random.rand()-10, 20*np.random.rand()-10, 0.]),
                                     mass=1 + 2*np.random.rand(),
-                                    radius=1) for _ in range(100)])
+                                    radius=1) for _ in range(10)])
 
+energy = []
 running = True
 while running:
   # Handle events
@@ -31,6 +34,10 @@ while running:
   # Update simulation
   Simulation.update_state(dt=1/FPS)
   
+  # Print total energy
+  energy.append(Simulation.get_total_energy())
+  print(Simulation.get_total_energy())
+
   # Render
   screen.fill((255, 255, 255))
   
@@ -45,3 +52,8 @@ while running:
   clock.tick(FPS)
 
 pygame.quit()
+
+plt.plot(energy)
+plt.ylabel("Total Energy")
+plt.xlabel("Simulation Ticks")
+plt.show()

@@ -1,26 +1,11 @@
 import numpy as np
 
 class Particle():
-  def __init__(self, position = None, velocity = None, mass = None, radius = None):
-    if position is None:
-      self.position = np.array([0., 0., 0.])
-    else:
-      self.position = position
-    
-    if velocity is None:
-      self.velocity = np.array([0., 0., 0.])
-    else:
-      self.velocity = velocity
-
-    if mass is None:
-      self.mass = 0.
-    else:
-      self.mass = mass
-
-    if radius is None:
-      self.radius = 0.
-    else:
-      self.radius = radius
+  def __init__(self, position = np.array([0., 0., 0.]), velocity = np.array([0., 0., 0.]), mass = 0., radius = 1.):
+    self.position = position
+    self.velocity = velocity
+    self.mass = mass
+    self.radius = radius
   
   def set_position(self, x):
     self.position = x
@@ -39,6 +24,16 @@ class Particle():
 
   def set_radius(self, r):
     self.radius = r
+
+class OctTree():
+  def __init__(self, min_size = 1., max_lifespan = 8):
+    self.min_size = min_size
+    self.max_lifespan = max_lifespan
+    self.life_countdown = -1
+    self.region = None
+    self.parent = None
+    self.children = [None for _ in range(8)]
+    self.objects = []
 
 class ParticleSim():
   def __init__(self):
@@ -62,6 +57,15 @@ class ParticleSim():
 
   def set_boundaries(self, width, height, depth):
     self.dims = [width, height, depth]
+
+  def get_total_KE(self):
+    return (1/2) * sum([particle.mass * sum(particle.velocity**2) for particle in self.particles])
+  
+  def get_total_GPE(self):
+    return -sum([particle.mass * sum(self.gravity * particle.position) for particle in self.particles])
+  
+  def get_total_energy(self):
+    return self.get_total_KE() + self.get_total_GPE()
 
   def update_state(self, dt=1e-3):
     for P in self.particles:
