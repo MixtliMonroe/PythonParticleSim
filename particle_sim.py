@@ -1,11 +1,18 @@
 import numpy as np
 
 class Particle():
-  def __init__(self, position = np.array([0., 0., 0.]), velocity = np.array([0., 0., 0.]), mass = 0., radius = 1.):
+  def __init__(self, position = np.array([0., 0., 0.]), velocity = np.array([0., 0., 0.]), mass = 1., radius = 1.):
     self.position = position
     self.velocity = velocity
     self.mass = mass
     self.radius = radius
+
+  def __str__(self):
+    string = ( f"position: {self.position}\n"
+             + f"velocity: {self.velocity}\n"
+             + f"mass: {self.mass}\n"
+             + f"radius: {self.radius}\n")
+    return string
   
   def set_position(self, x):
     self.position = x
