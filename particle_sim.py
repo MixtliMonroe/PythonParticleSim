@@ -1,7 +1,7 @@
 import numpy as np
 
 class Particle():
-  def __init__(self, position = np.array([0., 0., 0.]), velocity = np.array([0., 0., 0.]), mass = 1., radius = 1.):
+  def __init__(self, position = np.array([1., 1., 1.]), velocity = np.array([0., 0., 0.]), mass = 1., radius = 1.):
     self.position = position
     self.velocity = velocity
     self.mass = mass
@@ -121,13 +121,73 @@ class ParticleSim():
     for particle in self.particles:
       # Along each x,y,z axis
       for i in range(3):
+        # Perpendicular kinematics
+        v_perp = particle.velocity[i]
+        a_perp = self.gravity[i]
 
         # Bounce off wall at x,y,z = 0
         if particle.position[i] - particle.radius < 0:
-          particle.position[i] = particle.radius
-          particle.velocity[i] *= -self.cor
+          # Check if particle is resting on boundary
+          if np.abs(v_perp) < 1e-8:
+            particle.velocity[i] = 0.
+            particle.position[i] = particle.radius
+
+          else:
+            # Displacement since impact
+            penetration_depth = particle.position[i] - particle.radius
+
+            if np.abs(a_perp) > 1e-10:
+              # Finding the impact velocity at boundary
+              v_impact_squared = v_perp**2 - 2*a_perp*penetration_depth
+              v_impact = -np.sqrt(max(v_impact_squared, 0.))
+
+              # Finding the time the particle spent across the boundary
+              penetration_time = (v_perp - v_impact) / a_perp
+
+            else: # No accelleration case
+              v_impact = v_perp
+              penetration_time = penetration_depth/v_perp if v_perp != 0. else 0.
+
+            # Velocity after impact
+            v_bounce = v_impact * -self.cor
+
+            # Predicted end-of-timestep position
+            pos_bounce = particle.radius + v_bounce*penetration_time + .5*a_perp*penetration_time**2
+
+            # Set position and velocity at the end of the timestep
+            particle.velocity[i] = v_bounce + a_perp*penetration_time if pos_bounce - particle.radius >= 0. else 0.
+            particle.position[i] = pos_bounce if pos_bounce - particle.radius >= 0. else particle.radius
+
 
         # Bounce off wall at x,y,z = width,height,depth
         elif particle.position[i] + particle.radius > self.dims[i]:
-          particle.position[i] = self.dims[i] - particle.radius
-          particle.velocity[i] *= -self.cor
+          # Check if particle is resting on boundary
+          if np.abs(v_perp) <  1e-8:
+            particle.velocity[i] = 0.
+            particle.position[i] = self.dims[i] - particle.radius
+
+          else:
+            # Displacement since impact
+            penetration_depth = particle.position[i] - (self.dims[i] - particle.radius)
+
+            if np.abs(a_perp) > 1e-10:
+              # Finding the impact velocity at boundary
+              v_impact_squared = v_perp**2 - 2*a_perp*penetration_depth
+              v_impact = np.sqrt(max(v_impact_squared, 0.))
+
+              # Finding the time the particle spent across the boundary
+              penetration_time = (v_perp - v_impact) / a_perp
+
+            else: # No accelleration case
+              v_impact = v_perp
+              penetration_time = penetration_depth/v_perp if v_perp != 0 else 0
+
+            # Velocity after impact
+            v_bounce = v_impact * -self.cor
+
+            # Predicted end-of-timestep position
+            pos_bounce = (self.dims[i] - particle.radius) + v_bounce*penetration_time + .5*a_perp*penetration_time**2
+
+            # Set position and velocity at the end of the timestep, accounting for negligible bounce
+            particle.velocity[i] = v_bounce + a_perp*penetration_time if pos_bounce + particle.radius <= self.dims[i] else 0.
+            particle.position[i] = pos_bounce if pos_bounce + particle.radius <= self.dims[i] else self.dims[i] - particle.radius

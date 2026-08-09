@@ -3,6 +3,11 @@ import pygame
 import matplotlib.pyplot as plt
 from particle_sim import Particle, ParticleSim
 
+def rand_arange(min, max):
+  rand = np.random.rand()
+  return (max - min)*rand + min
+
+
 # Initialize pygame
 pygame.init()
 
@@ -15,11 +20,11 @@ clock = pygame.time.Clock()
 
 # Create simulation
 Simulation = ParticleSim()
-Simulation.set_boundaries(width=width/10, height=height/10, depth=1)
+Simulation.set_boundaries(width=width/10, height=height/10, depth=2)
 Simulation.set_gravity(np.array([0., 10., 0.]))
-#Simulation.set_cor(0.9978) # The COR to roughly balance numerical error energy gain
-Simulation.add_particles([Particle(position=np.array([np.random.rand()*width/10, np.random.rand()*height/10, .5]),
-                                    velocity=np.array([20*np.random.rand()-10, 20*np.random.rand()-10, 0.]),
+#Simulation.set_cor(0)
+Simulation.add_particles([Particle(position=np.array([rand_arange(1, width/10 -1), rand_arange(1, height/10 -1), .5]),
+                                    velocity=np.array([rand_arange(-10, 10), rand_arange(-10, 10), 0.]),
                                     mass=1 + 2*np.random.rand(),
                                     radius=1) for _ in range(10)])
 
