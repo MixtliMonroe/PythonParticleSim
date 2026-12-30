@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/particlesim"]
+
+[project]
+name = "particlesim"
+version = "0.1.0"
+dependencies = [
+    "numpy",
+    "matplotlib",
+    "pygame"
+]
