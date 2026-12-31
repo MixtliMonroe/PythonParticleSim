@@ -53,7 +53,6 @@ while running:
     # Print total entropy
     h = 1e4
     entropy.append(Simulation.get_entropy(h=h, k_B=1))
-    print(Simulation.get_entropy(h=h, k_B=1))
 
     # Render
     screen.fill((255, 255, 255))
@@ -74,6 +73,6 @@ while running:
 pygame.quit()
 
 plt.plot(entropy)
-plt.ylabel("Entropy")
+plt.ylabel("Shannon entropy")
 plt.xlabel("Simulation Ticks")
 plt.show()

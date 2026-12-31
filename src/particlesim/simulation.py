@@ -447,7 +447,6 @@ class ParticleSim:
                 phase_space_bins[bin_key] = 1
 
         # Calculate Shannon entropy
-        print([x for (_, x) in phase_space_bins.items()])
         shannon_entropy = 0.0
         N_total = len(self.particles)
 
