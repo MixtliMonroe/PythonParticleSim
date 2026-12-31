@@ -4,7 +4,6 @@ import numpy as np
 from decimal import Decimal, InvalidOperation
 from tkinter import ttk
 
-
 _NUMERIC_INTEGER_INPUT_PATTERN = re.compile(
     r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+]?\d*)?"
 )
@@ -13,20 +12,30 @@ _NUMERIC_POSITIVE_INTEGER_INPUT_PATTERN = re.compile(
     r"[+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+]?\d*)?"
 )
 
+_NUMERIC_FLOAT_INPUT_PATTERN = re.compile(
+    r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d*)?"
+)
+
+_NUMERIC_POSITIVE_FLOAT_INPUT_PATTERN = re.compile(
+    r"[+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d*)?"
+)
+
+
 def main():
     datacontroller = DataController()
     prompt = SimulationPrompt(datacontroller)
     prompt.mainloop()
 
+
 class IntEntry(ttk.Entry):
     """Tkinter entry widget that accepts only valid integer input. Optionally also constrains for positive integers."""
 
-    def __init__(self, parent, is_strictly_positive: bool = False, **kwargs):
+    def __init__(self, parent, is_positive: bool = False, **kwargs):
         """Attach (positive) integer-validation logic to the entry widget."""
         super().__init__(parent, **kwargs)
         self.last_int = None
 
-        self.set_strictly_positive(is_strictly_positive)
+        self.set_strictly_positive(is_positive)
 
         self._reg_command = self.register(self._is_valid_int_keystroke)
 
@@ -36,11 +45,11 @@ class IntEntry(ttk.Entry):
         if not isinstance(val, bool):
             raise TypeError(f"Expected bool, got {type(val)}")
 
-        self.is_strictly_positive = val
+        self.is_positive = val
 
     def _is_valid_int_keystroke(self, val: str) -> bool:
         """Allow partial decimal and scientific-notation values while typing."""
-        if self.is_strictly_positive:         
+        if self.is_positive:
             return (
                 val in ("", "+")
                 or _NUMERIC_POSITIVE_INTEGER_INPUT_PATTERN.fullmatch(val) is not None
@@ -49,7 +58,6 @@ class IntEntry(ttk.Entry):
             val in ("", "-", "+")
             or _NUMERIC_INTEGER_INPUT_PATTERN.fullmatch(val) is not None
         )
-
 
     def get_int(self, default=None):
         """Return the current value as an integer, or the fallback when invalid.
@@ -101,8 +109,90 @@ class IntEntry(ttk.Entry):
             raise ValueError("IntEntry: No value to undo to")
         self.set_value(self.last_int)
 
+
+class FloatEntry(ttk.Entry):
+    """Tkinter entry widget that accepts only valid floating-point input. Optionally also constrains for positive integers."""
+
+    def __init__(self, parent, is_positive=False, **kwargs):
+        """Attach (positive) float-validation logic to the entry widget."""
+        super().__init__(parent, **kwargs)
+        self.last_float = None
+
+        self.set_strictly_positive(is_positive)
+
+        self._reg_command = self.register(self._is_valid_float_keystroke)
+
+        self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
+
+    def set_strictly_positive(self, val: bool):
+        if not isinstance(val, bool):
+            raise TypeError(f"Expected bool, got {type(val)}")
+
+        self.is_positive = val
+
+    def _is_valid_float_keystroke(self, val: str) -> bool:
+        """Allow partial decimal and scientific-notation values while typing."""
+        if self.is_positive:
+            return (
+                val in ("", "+", ".", "+.")
+                or _NUMERIC_POSITIVE_FLOAT_INPUT_PATTERN.fullmatch(val) is not None
+            )
+        return (
+            val in ("", "-", "+", ".", "-.", "+.")
+            or _NUMERIC_FLOAT_INPUT_PATTERN.fullmatch(val) is not None
+        )
+
+    def get_float(self, default=None):
+        """Return the current value as a float, or the fallback when invalid.
+
+        Args:
+            default: Value to return when the widget is empty or contains a
+                malformed number.
+
+        Returns:
+            A float or the provided fallback.
+        """
+        raw = self.get().strip()
+        try:
+            if raw == "":
+                return None
+
+            return float(raw)
+        except ValueError:
+            self._flash_invalid()
+            return default
+
+    def set_value(self, val: float | None):
+        """Programmatically set the widget text using a compact numeric format."""
+        if val is None:
+            self.delete(0, "end")
+            return
+        self.last_float = val
+        self.configure(validate="none")
+        self.delete(0, "end")
+        # Format cleanly: strip redundant trailing zeros while handling scientific/regular floats
+        formatted = f"{val:g}"
+        self.insert(0, formatted)
+        self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
+
+    def _flash_invalid(self):
+        """Brief visual cue when an incomplete string is submitted."""
+        # Simple bell / alert
+        self.bell()
+
+    def unfocus(self):
+        """Return keyboard focus to the parent container without losing state."""
+        # Passes keyboard focus up to the parent frame/window
+        self.master.focus_set()
+
+    def undo_last_change(self):
+        if self.last_float is None:
+            raise ValueError("FloatEntry: No value to undo to")
+        self.set_value(self.last_float)
+
+
 class DataController:
-    def __init__(self, n_particles = 10):
+    def __init__(self, n_particles=10):
 
         self.set_n_particles(n_particles)
 
@@ -130,7 +220,7 @@ class SimulationPrompt(tk.Tk):
         self.construct_header()
         self.construct_setting_n_particles()
         self.construct_confirm_button()
-        
+
     def construct_header(self):
         header = ttk.Label(
             self,
@@ -157,7 +247,7 @@ class SimulationPrompt(tk.Tk):
         self.columnconfigure(0, weight=1)
 
         # Make entry
-        self.entry_n_particles = IntEntry(self.setting_n_particles, is_strictly_positive=True)
+        self.entry_n_particles = IntEntry(self.setting_n_particles, is_positive=True)
         self.entry_n_particles.set_value(self.datacontroller.get_n_particles())
         self.entry_n_particles.grid(row=0, column=1, sticky="ew")
 
@@ -168,9 +258,7 @@ class SimulationPrompt(tk.Tk):
             self.entry_n_particles.unfocus()
             self.datacontroller.set_n_particles(val)
 
-        self.entry_n_particles.bind(
-            "<Return>", lambda event: set_n_particles()
-        )
+        self.entry_n_particles.bind("<Return>", lambda event: set_n_particles())
         self.entry_n_particles.bind(
             "<FocusOut>", lambda event: self.entry_n_particles.undo_last_change()
         )
@@ -178,6 +266,7 @@ class SimulationPrompt(tk.Tk):
     def construct_confirm_button(self):
         confirm_button = ttk.Button(self, text="Confirm", command=self.destroy)
         confirm_button.grid(column=0, row=2)
+
 
 if __name__ == "__main__":
     main()
