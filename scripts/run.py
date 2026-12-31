@@ -39,7 +39,7 @@ Simulation.add_particles(
     ]
 )
 
-energy = []
+entropy = []
 running = True
 while running:
     # Handle events
@@ -52,7 +52,7 @@ while running:
 
     # Print total entropy
     h = 1e4
-    energy.append(Simulation.get_entropy(h=h, k_B=1))
+    entropy.append(Simulation.get_entropy(h=h, k_B=1))
     print(Simulation.get_entropy(h=h, k_B=1))
 
     # Render
@@ -73,7 +73,7 @@ while running:
 
 pygame.quit()
 
-plt.plot(energy)
+plt.plot(entropy)
 plt.ylabel("Entropy")
 plt.xlabel("Simulation Ticks")
 plt.show()
