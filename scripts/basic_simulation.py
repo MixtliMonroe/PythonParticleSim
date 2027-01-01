@@ -200,6 +200,7 @@ class DataController:
         radius_range=(1, 1),
         speed_range=(0, 0),
         gravity=None,
+        bbox_dims=None,
     ):
 
         self.set_n_particles(n_particles)
@@ -210,6 +211,10 @@ class DataController:
         if gravity is None:
             gravity = np.array([0.0, 0.0, 0.0])
         self.set_gravity(gravity)
+
+        if bbox_dims is None:
+            bbox_dims = np.array([10.0, 10.0, 10.0])
+        self.set_bbox_dims(bbox_dims)
 
     def set_n_particles(self, n_particles):
         if not isinstance(n_particles, (int, np.integer)):
@@ -312,6 +317,17 @@ class DataController:
 
     def get_gravity(self):
         return self.gravity
+
+    def set_bbox_dims(self, bbox_dims):
+        bbox_dims = _valid_3d_vector(bbox_dims)
+
+        if any([x < 0 for x in bbox_dims]):
+            raise ValueError("Unphysical negative bounding box dimension(s).")
+
+        self.bbox_dims = bbox_dims
+
+    def get_bbox_dims(self):
+        return self.bbox_dims
 
 
 class SimulationPrompt(tk.Tk):
@@ -685,6 +701,106 @@ class StageControls(ttk.Frame):
 
         entry_grav_z.bind("<Return>", lambda event: set_grav_z())
         entry_grav_z.bind("<FocusOut>", lambda event: entry_grav_z.undo_last_change())
+
+    def construct_bounding_box_settings(self, row):
+        # Set label
+        label = ttk.Label(
+            self,
+            text="Bounding box:",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        label.grid(column=0, row=row, sticky="ew")
+
+        # X component
+        x_label = ttk.Label(
+            self,
+            text="width (x)=",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        x_label.grid(column=1, row=row, sticky="ew", padx=1)
+
+        entry_bbox_x = FloatEntry(self, is_positive=True)
+        entry_bbox_x.set_value(self.datacontroller.get_bbox_dims()[0])
+        entry_bbox_x.grid(column=2, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_bbox_x():
+            bbox_x = entry_bbox_x.get_float()
+            if bbox_x is None:
+                entry_bbox_x.undo_last_change()
+                entry_bbox_x.unfocus()
+                return
+
+            _, bbox_y, bbox_z = self.datacontroller.get_bbox_dims()
+
+            entry_bbox_x.set_value(bbox_x)
+            entry_bbox_x.unfocus()
+            self.datacontroller.set_bbox_dims([bbox_x, bbox_y, bbox_z])
+
+        entry_bbox_x.bind("<Return>", lambda event: set_bbox_x())
+        entry_bbox_x.bind("<FocusOut>", lambda event: entry_bbox_x.undo_last_change())
+
+        # Y component
+        y_label = ttk.Label(
+            self,
+            text="height (y)=",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        y_label.grid(column=3, row=row, sticky="ew", padx=1)
+
+        entry_bbox_y = FloatEntry(self, is_positive=True)
+        entry_bbox_y.set_value(self.datacontroller.get_bbox_dims()[1])
+        entry_bbox_y.grid(column=4, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_bbox_y():
+            bbox_y = entry_bbox_y.get_float()
+            if bbox_y is None:
+                entry_bbox_y.undo_last_change()
+                entry_bbox_y.unfocus()
+                return
+
+            bbox_x, _, bbox_z = self.datacontroller.get_bbox_dims()
+
+            entry_bbox_y.set_value(bbox_y)
+            entry_bbox_y.unfocus()
+            self.datacontroller.set_bbox_dims([bbox_x, bbox_y, bbox_z])
+
+        entry_bbox_y.bind("<Return>", lambda event: set_bbox_y())
+        entry_bbox_y.bind("<FocusOut>", lambda event: entry_bbox_y.undo_last_change())
+
+        # Z component
+        z_label = ttk.Label(
+            self,
+            text="depth (z)=",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        z_label.grid(column=5, row=row, sticky="ew", padx=1)
+
+        entry_bbox_z = FloatEntry(self, is_positive=True)
+        entry_bbox_z.set_value(self.datacontroller.get_bbox_dims()[2])
+        entry_bbox_z.grid(column=6, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_bbox_z():
+            bbox_z = entry_bbox_z.get_float()
+            if bbox_z is None:
+                entry_bbox_z.undo_last_change()
+                entry_bbox_z.unfocus()
+                return
+
+            bbox_x, bbox_y, _ = self.datacontroller.get_bbox_dims()
+
+            entry_bbox_z.set_value(bbox_z)
+            entry_bbox_z.unfocus()
+            self.datacontroller.set_bbox_dims([bbox_x, bbox_y, bbox_z])
+
+        entry_bbox_z.bind("<Return>", lambda event: set_bbox_z())
+        entry_bbox_z.bind("<FocusOut>", lambda event: entry_bbox_z.undo_last_change())
 
 
 if __name__ == "__main__":
