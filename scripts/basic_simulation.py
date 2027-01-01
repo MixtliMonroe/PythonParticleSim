@@ -406,6 +406,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_n_particles():
             val = entry_n_particles.get_int()
+            if val is None:
+                entry_n_particles.undo_last_change()
+                entry_n_particles.unfocus()
+                return
+
             entry_n_particles.set_value(val)
             entry_n_particles.unfocus()
             self.datacontroller.set_n_particles(val)
@@ -433,6 +438,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_vmin():
             vmin = entry_vmin.get_float()
+            if vmin is None:
+                entry_vmin.undo_last_change()
+                entry_vmin.unfocus()
+                return
+
             vmax = self.datacontroller.get_mass_range()[1]
 
             if vmin == 0:
@@ -463,6 +473,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_vmax():
             vmax = entry_vmax.get_float()
+            if vmax is None:
+                entry_vmax.undo_last_change()
+                entry_vmax.unfocus()
+                return
+
             vmin = self.datacontroller.get_mass_range()[0]
 
             if vmax < vmin:
@@ -493,6 +508,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_vmin():
             vmin = entry_vmin.get_float()
+            if vmin is None:
+                entry_vmin.undo_last_change()
+                entry_vmin.unfocus()
+                return
+
             vmax = self.datacontroller.get_radius_range()[1]
 
             if vmin == 0:
@@ -523,6 +543,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_vmax():
             vmax = entry_vmax.get_float()
+            if vmax is None:
+                entry_vmax.undo_last_change()
+                entry_vmax.unfocus()
+                return
+
             vmin = self.datacontroller.get_radius_range()[0]
 
             if vmax < vmin:
@@ -553,6 +578,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_vmin():
             vmin = entry_vmin.get_float()
+            if vmin is None:
+                entry_vmin.undo_last_change()
+                entry_vmin.unfocus()
+                return
+
             vmax = self.datacontroller.get_speed_range()[1]
 
             if vmin > vmax:
@@ -581,6 +611,11 @@ class ParticleControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_vmax():
             vmax = entry_vmax.get_float()
+            if vmax is None:
+                entry_vmax.undo_last_change()
+                entry_vmax.unfocus()
+                return
+
             vmin = self.datacontroller.get_speed_range()[0]
 
             if vmax < vmin:
@@ -643,6 +678,11 @@ class StageControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_grav_x():
             grav_x = entry_grav_x.get_float()
+            if grav_x is None:
+                entry_grav_x.undo_last_change()
+                entry_grav_x.unfocus()
+                return
+
             _, grav_y, grav_z = self.datacontroller.get_gravity()
 
             entry_grav_x.set_value(grav_x)
@@ -668,6 +708,11 @@ class StageControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_grav_y():
             grav_y = entry_grav_y.get_float()
+            if grav_y is None:
+                entry_grav_y.undo_last_change()
+                entry_grav_y.unfocus()
+                return
+
             grav_x, _, grav_z = self.datacontroller.get_gravity()
 
             entry_grav_y.set_value(grav_y)
@@ -693,6 +738,11 @@ class StageControls(ttk.Frame):
         # Define enter and losefocus functionality
         def set_grav_z():
             grav_z = entry_grav_z.get_float()
+            if grav_z is None:
+                entry_grav_z.undo_last_change()
+                entry_grav_z.unfocus()
+                return
+
             grav_x, grav_y, _ = self.datacontroller.get_gravity()
 
             entry_grav_z.set_value(grav_z)
