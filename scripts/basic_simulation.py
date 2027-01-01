@@ -337,14 +337,19 @@ class SimulationPrompt(tk.Tk):
         self.datacontroller = datacontroller
 
         self.title("Simulation settings")
+        self.geometry("500x270")
 
         self.construct_header()
 
+        col_0_width = 150
+
         particlecontrols = ParticleControls(self, datacontroller)
-        particlecontrols.grid(column=0, row=1, sticky="ew")
+        particlecontrols.grid(column=0, row=1, sticky="ew", padx=4)
+        particlecontrols.columnconfigure(0, minsize=col_0_width)
 
         stagecontrols = StageControls(self, datacontroller)
-        stagecontrols.grid(column=0, row=2, sticky="ew")
+        stagecontrols.grid(column=0, row=2, sticky="ew", padx=4)
+        stagecontrols.columnconfigure(0, minsize=col_0_width)
 
         self.construct_confirm_button()
 
@@ -361,7 +366,7 @@ class SimulationPrompt(tk.Tk):
 
     def construct_confirm_button(self):
         confirm_button = ttk.Button(self, text="Confirm", command=self.destroy)
-        confirm_button.grid(column=0, row=3, pady=(8, 2))
+        confirm_button.grid(column=0, row=3, pady=(16, 8))
 
 
 class ParticleControls(ttk.Frame):
@@ -396,7 +401,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew")
+        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
 
         # Make entry
         entry_n_particles = IntEntry(self, is_positive=True)
@@ -428,7 +433,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew")
+        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
@@ -498,7 +503,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew")
+        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
@@ -568,7 +573,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew")
+        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
@@ -660,7 +665,7 @@ class StageControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew")
+        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
 
         # X component
         x_label = ttk.Label(
@@ -760,7 +765,7 @@ class StageControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew")
+        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
 
         # X component
         x_label = ttk.Label(
