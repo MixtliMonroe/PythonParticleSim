@@ -3,7 +3,7 @@ import tkinter as tk
 import numpy as np
 from decimal import Decimal, InvalidOperation
 from tkinter import ttk
-from particlesim.simulation import Particle, ParticleSim, isnumeric
+from particlesim.simulation import Particle, ParticleSim, isnumeric, _valid_3d_vector
 
 _NUMERIC_INTEGER_INPUT_PATTERN = re.compile(
     r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+]?\d*)?"
@@ -193,12 +193,23 @@ class FloatEntry(ttk.Entry):
 
 
 class DataController:
-    def __init__(self, n_particles=10, mass_range=(1, 1), radius_range=(1, 1), speed_range=(0, 0)):
+    def __init__(
+        self,
+        n_particles=10,
+        mass_range=(1, 1),
+        radius_range=(1, 1),
+        speed_range=(0, 0),
+        gravity=None,
+    ):
 
         self.set_n_particles(n_particles)
         self.set_mass_range(mass_range)
         self.set_radius_range(radius_range)
         self.set_speed_range(speed_range)
+
+        if gravity is None:
+            gravity = np.array([0.0, 0.0, 0.0])
+        self.set_gravity(gravity)
 
     def set_n_particles(self, n_particles):
         if not isinstance(n_particles, (int, np.integer)):
@@ -296,6 +307,12 @@ class DataController:
     def get_speed_range(self):
         return self.speed_range
 
+    def set_gravity(self, gravity):
+        self.gravity = _valid_3d_vector(gravity)
+
+    def get_gravity(self):
+        return self.gravity
+
 
 class SimulationPrompt(tk.Tk):
     def __init__(self, datacontroller: DataController):
@@ -309,6 +326,9 @@ class SimulationPrompt(tk.Tk):
 
         particlecontrols = ParticleControls(self, datacontroller)
         particlecontrols.grid(column=0, row=1, sticky="ew")
+
+        stagecontrols = StageControls(self, datacontroller)
+        stagecontrols.grid(column=0, row=2, sticky="ew")
 
         self.construct_confirm_button()
 
@@ -325,7 +345,7 @@ class SimulationPrompt(tk.Tk):
 
     def construct_confirm_button(self):
         confirm_button = ttk.Button(self, text="Confirm", command=self.destroy)
-        confirm_button.grid(column=0, row=2, pady=(8, 2))
+        confirm_button.grid(column=0, row=3, pady=(8, 2))
 
 
 class ParticleControls(ttk.Frame):
@@ -556,6 +576,115 @@ class ParticleControls(ttk.Frame):
 
         entry_vmax.bind("<Return>", lambda event: set_vmax())
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
+
+
+class StageControls(ttk.Frame):
+    "Controls for stage of the simulation."
+
+    def __init__(self, parent, datacontroller: DataController):
+        super().__init__(parent)
+
+        self.datacontroller = datacontroller
+
+        header = ttk.Label(
+            self,
+            text="Stage Settings",
+            font=("TkDefaultFont", 12),
+            anchor="center",
+        )
+        header.grid(column=0, row=0, pady=(8, 2), sticky="ew", columnspan=7)
+
+        self.construct_gravity_settings(row=1)
+        self.construct_bounding_box_settings(row=2)
+
+        self.columnconfigure(2, weight=1)
+        self.columnconfigure(4, weight=1)
+        self.columnconfigure(6, weight=1)
+
+    def construct_gravity_settings(self, row):
+        # Set label
+        label = ttk.Label(
+            self,
+            text="Gravitational field vector:",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        label.grid(column=0, row=row, sticky="ew")
+
+        # X component
+        x_label = ttk.Label(
+            self,
+            text="x=",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        x_label.grid(column=1, row=row, sticky="ew", padx=1)
+
+        entry_grav_x = FloatEntry(self)
+        entry_grav_x.set_value(self.datacontroller.get_gravity()[0])
+        entry_grav_x.grid(column=2, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_grav_x():
+            grav_x = entry_grav_x.get_float()
+            _, grav_y, grav_z = self.datacontroller.get_gravity()
+
+            entry_grav_x.set_value(grav_x)
+            entry_grav_x.unfocus()
+            self.datacontroller.set_gravity([grav_x, grav_y, grav_z])
+
+        entry_grav_x.bind("<Return>", lambda event: set_grav_x())
+        entry_grav_x.bind("<FocusOut>", lambda event: entry_grav_x.undo_last_change())
+
+        # Y component
+        y_label = ttk.Label(
+            self,
+            text="y=",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        y_label.grid(column=3, row=row, sticky="ew", padx=1)
+
+        entry_grav_y = FloatEntry(self)
+        entry_grav_y.set_value(self.datacontroller.get_gravity()[1])
+        entry_grav_y.grid(column=4, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_grav_y():
+            grav_y = entry_grav_y.get_float()
+            grav_x, _, grav_z = self.datacontroller.get_gravity()
+
+            entry_grav_y.set_value(grav_y)
+            entry_grav_y.unfocus()
+            self.datacontroller.set_gravity([grav_x, grav_y, grav_z])
+
+        entry_grav_y.bind("<Return>", lambda event: set_grav_y())
+        entry_grav_y.bind("<FocusOut>", lambda event: entry_grav_y.undo_last_change())
+
+        # Z component
+        z_label = ttk.Label(
+            self,
+            text="z=",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        z_label.grid(column=5, row=row, sticky="ew", padx=1)
+
+        entry_grav_z = FloatEntry(self)
+        entry_grav_z.set_value(self.datacontroller.get_gravity()[2])
+        entry_grav_z.grid(column=6, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_grav_z():
+            grav_z = entry_grav_z.get_float()
+            grav_x, grav_y, _ = self.datacontroller.get_gravity()
+
+            entry_grav_z.set_value(grav_z)
+            entry_grav_z.unfocus()
+            self.datacontroller.set_gravity([grav_x, grav_y, grav_z])
+
+        entry_grav_z.bind("<Return>", lambda event: set_grav_z())
+        entry_grav_z.bind("<FocusOut>", lambda event: entry_grav_z.undo_last_change())
 
 
 if __name__ == "__main__":
