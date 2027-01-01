@@ -26,6 +26,8 @@ def main():
     datacontroller = DataController()
     prompt = SimulationPrompt(datacontroller)
     prompt.mainloop()
+    if not prompt.confirmed:
+        return
 
 
 class IntEntry(ttk.Entry):
@@ -196,6 +198,7 @@ class DataController:
     def __init__(
         self,
         n_particles=10,
+        cor=1,
         mass_range=(1, 1),
         radius_range=(1, 1),
         speed_range=(0, 0),
@@ -204,6 +207,7 @@ class DataController:
     ):
 
         self.set_n_particles(n_particles)
+        self.set_cor(cor)
         self.set_mass_range(mass_range)
         self.set_radius_range(radius_range)
         self.set_speed_range(speed_range)
@@ -227,6 +231,20 @@ class DataController:
 
     def get_n_particles(self):
         return self.n_particles
+
+    def set_cor(self, cor):
+        if not isnumeric(cor):
+            raise TypeError(f"Expected number, got {type(cor)}.")
+
+        if (cor < 0) or (cor > 1):
+            raise ValueError(
+                "Unphysical coefficient of restitution: out of [0, 1] range."
+            )
+
+        self.cor = float(cor)
+
+    def get_cor(self):
+        return self.cor
 
     def set_mass_range(self, mass_range):
         if not isinstance(mass_range, tuple):
@@ -337,7 +355,8 @@ class SimulationPrompt(tk.Tk):
         self.datacontroller = datacontroller
 
         self.title("Simulation settings")
-        self.geometry("500x270")
+        self.geometry("500x300")
+        self.confirmed = False
 
         self.construct_header()
 
@@ -365,8 +384,12 @@ class SimulationPrompt(tk.Tk):
         header.grid(column=0, row=0, sticky="ew")
 
     def construct_confirm_button(self):
-        confirm_button = ttk.Button(self, text="Confirm", command=self.destroy)
+        confirm_button = ttk.Button(self, text="Confirm", command=self.confirm)
         confirm_button.grid(column=0, row=3, pady=(16, 8))
+
+    def confirm(self):
+        self.confirmed = True
+        self.destroy()
 
 
 class ParticleControls(ttk.Frame):
@@ -386,9 +409,10 @@ class ParticleControls(ttk.Frame):
         header.grid(column=0, row=0, pady=(8, 2), sticky="ew", columnspan=4)
 
         self.construct_n_particles_setting(row=1)
-        self.construct_mass_range_setting(row=2)
-        self.construct_radius_range_setting(row=3)
-        self.construct_speed_range_setting(row=4)
+        self.construct_cor_settings(row=2)
+        self.construct_mass_range_setting(row=3)
+        self.construct_radius_range_setting(row=4)
+        self.construct_speed_range_setting(row=5)
 
         self.columnconfigure(1, weight=1)
         self.columnconfigure(3, weight=1)
@@ -401,7 +425,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
 
         # Make entry
         entry_n_particles = IntEntry(self, is_positive=True)
@@ -425,6 +449,39 @@ class ParticleControls(ttk.Frame):
             "<FocusOut>", lambda event: entry_n_particles.undo_last_change()
         )
 
+    def construct_cor_settings(self, row):
+        # Set label
+        label = ttk.Label(
+            self,
+            text="Coefficient of restitution:",
+            font=("TkDefaultFont", 10),
+            anchor="e",
+        )
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
+
+        # Make entry
+        entry_cor = FloatEntry(self, is_positive=True)
+        entry_cor.set_value(self.datacontroller.get_cor())
+        entry_cor.grid(column=1, row=row, sticky="ew", columnspan=3)
+
+        # Define enter and losefocus functionality
+        def set_cor():
+            val = entry_cor.get_float()
+            if val is None:
+                entry_cor.undo_last_change()
+                entry_cor.unfocus()
+                return
+
+            if (val < 0) or (val > 1):
+                entry_cor.flash_invalid()
+            else:
+                entry_cor.set_value(val)
+                entry_cor.unfocus()
+                self.datacontroller.set_cor(val)
+
+        entry_cor.bind("<Return>", lambda event: set_cor())
+        entry_cor.bind("<FocusOut>", lambda event: entry_cor.undo_last_change())
+
     def construct_mass_range_setting(self, row):
         # Set label
         label = ttk.Label(
@@ -433,7 +490,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
@@ -503,7 +560,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
@@ -573,7 +630,7 @@ class ParticleControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
@@ -665,7 +722,7 @@ class StageControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
 
         # X component
         x_label = ttk.Label(
@@ -765,7 +822,7 @@ class StageControls(ttk.Frame):
             font=("TkDefaultFont", 10),
             anchor="e",
         )
-        label.grid(column=0, row=row, sticky="ew", padx=(0,2))
+        label.grid(column=0, row=row, sticky="ew", padx=(0, 2))
 
         # X component
         x_label = ttk.Label(
