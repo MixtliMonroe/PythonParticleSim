@@ -1,10 +1,11 @@
 """Tkinter configuration interface and Pygame entry point for ParticleSim."""
 
 import re
-import tkinter as tk
 import numpy as np
-from decimal import Decimal, InvalidOperation
+import pygame
+import tkinter as tk
 from tkinter import ttk
+from decimal import Decimal, InvalidOperation
 from particlesim.simulation import Particle, ParticleSim, isnumeric, _valid_3d_vector
 
 _NUMERIC_INTEGER_INPUT_PATTERN = re.compile(
@@ -27,12 +28,20 @@ _NUMERIC_POSITIVE_FLOAT_INPUT_PATTERN = re.compile(
 def main():
     """Display the simulation settings window and start the simulation."""
     datacontroller = DataController()
+
     prompt = SimulationPrompt(datacontroller)
     prompt.mainloop()
     if not prompt.confirmed:
         return
 
     simulation = Simulation(datacontroller)
+
+    pygame.init()
+
+    simdisplay = SimulationDisplay(simulation)
+    simdisplay.run()
+
+    pygame.quit()
 
 
 def rand_arange(min: float, max: float):
@@ -47,7 +56,7 @@ def rand_arange(min: float, max: float):
     """
     assert isnumeric(min), f"Expected numerical minimum, got {type(min)}"
     assert isnumeric(max), f"Expected numerical maximum, got {type(max)}"
-    assert max > min, f"Invalid range: start {min} must be <= end {max}."
+    assert min <= max, f"Invalid range: start {min} must be <= end {max}."
 
     rand = np.random.rand()
     return (max - min) * rand + min
@@ -255,7 +264,7 @@ class DataController:
 
     def __init__(
         self,
-        n_particles=10,
+        n_particles=20,
         cor=1,
         mass_range=(1, 1),
         radius_range=(1, 1),
@@ -282,11 +291,11 @@ class DataController:
         self.set_speed_range(speed_range)
 
         if gravity is None:
-            gravity = np.array([0.0, 0.0, 0.0])
+            gravity = np.array([0.0, -10.0, 0.0])
         self.set_gravity(gravity)
 
         if bbox_dims is None:
-            bbox_dims = np.array([10.0, 10.0, 1.0])
+            bbox_dims = np.array([50.0, 50.0, 1.0])
         self.set_bbox_dims(bbox_dims)
 
     def set_n_particles(self, n_particles):
@@ -1160,6 +1169,61 @@ class Simulation(ParticleSim):
             )
 
         self.add_particles(particles)
+
+
+class SimulationDisplay:
+    def __init__(
+        self,
+        particlesim: ParticleSim,
+        fps: int = 60,
+        windowtitle: str = "Particle Simulation",
+    ):
+        self.particlesim = particlesim
+
+        self.screen = pygame.display.set_mode(tuple(10*self.particlesim.dims[0:2]))
+        pygame.display.set_caption(windowtitle)
+        self.clock = pygame.time.Clock()
+
+        self.set_fps(fps)
+
+    def set_fps(self, fps):
+        if not isinstance(fps, (int, np.integer)):
+            raise TypeError(f"Expected integer, got {type(fps)}.")
+
+        if fps < 1:
+            raise ValueError("Expected value greater than 0.")
+
+        self.fps = int(fps)
+
+    def run(self):
+        running = True
+        while running:
+            # Handle events
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+
+            # Update simulation
+            self.particlesim.update_state(dt=1 / self.fps)
+
+            # Render
+            self.screen.fill((255, 255, 255))
+
+            m_max = max([P.mass for P in self.particlesim.particles])
+            for particle in self.particlesim.particles:
+                # Draw particle (project 3D position to 2D, using x-y plane)
+                x = int(10*particle.position[0])
+                y = self.screen.get_height() - 1 - int(10 * particle.position[1])
+                radius = int(10*particle.radius)
+                pygame.draw.circle(
+                    self.screen,
+                    (0, 0, int((1 - particle.mass / m_max) * 255)),
+                    (x, y),
+                    radius,
+                )
+
+            pygame.display.flip()
+            self.clock.tick(self.fps)
 
 
 if __name__ == "__main__":
