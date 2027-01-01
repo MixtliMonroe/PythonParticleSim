@@ -603,6 +603,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_n_particles():
+            """Validate and apply the particle-count entry."""
             val = entry_n_particles.get_int()
             if val is None:
                 entry_n_particles.undo_last_change()
@@ -640,6 +641,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_cor():
+            """Validate and apply the coefficient-of-restitution entry."""
             val = entry_cor.get_float()
             if val is None:
                 entry_cor.undo_last_change()
@@ -678,6 +680,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_vmin():
+            """Validate and apply the lower mass bound."""
             vmin = entry_vmin.get_float()
             if vmin is None:
                 entry_vmin.undo_last_change()
@@ -713,6 +716,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_vmax():
+            """Validate and apply the upper mass bound."""
             vmax = entry_vmax.get_float()
             if vmax is None:
                 entry_vmax.undo_last_change()
@@ -753,6 +757,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_vmin():
+            """Validate and apply the lower radius bound."""
             vmin = entry_vmin.get_float()
             if vmin is None:
                 entry_vmin.undo_last_change()
@@ -788,6 +793,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_vmax():
+            """Validate and apply the upper radius bound."""
             vmax = entry_vmax.get_float()
             if vmax is None:
                 entry_vmax.undo_last_change()
@@ -828,6 +834,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_vmin():
+            """Validate and apply the lower speed bound."""
             vmin = entry_vmin.get_float()
             if vmin is None:
                 entry_vmin.undo_last_change()
@@ -861,6 +868,7 @@ class ParticleControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_vmax():
+            """Validate and apply the upper speed bound."""
             vmax = entry_vmax.get_float()
             if vmax is None:
                 entry_vmax.undo_last_change()
@@ -939,6 +947,7 @@ class StageControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_grav_x():
+            """Validate and apply the x component of gravity."""
             grav_x = entry_grav_x.get_float()
             if grav_x is None:
                 entry_grav_x.undo_last_change()
@@ -969,6 +978,7 @@ class StageControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_grav_y():
+            """Validate and apply the y component of gravity."""
             grav_y = entry_grav_y.get_float()
             if grav_y is None:
                 entry_grav_y.undo_last_change()
@@ -999,6 +1009,7 @@ class StageControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_grav_z():
+            """Validate and apply the z component of gravity."""
             grav_z = entry_grav_z.get_float()
             if grav_z is None:
                 entry_grav_z.undo_last_change()
@@ -1044,6 +1055,7 @@ class StageControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_bbox_x():
+            """Validate and apply the bounding-box width."""
             bbox_x = entry_bbox_x.get_float()
             if bbox_x is None:
                 entry_bbox_x.undo_last_change()
@@ -1074,6 +1086,7 @@ class StageControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_bbox_y():
+            """Validate and apply the bounding-box height."""
             bbox_y = entry_bbox_y.get_float()
             if bbox_y is None:
                 entry_bbox_y.undo_last_change()
@@ -1104,6 +1117,7 @@ class StageControls(ttk.Frame):
 
         # Define enter and losefocus functionality
         def set_bbox_z():
+            """Validate and apply the bounding-box depth."""
             bbox_z = entry_bbox_z.get_float()
             if bbox_z is None:
                 entry_bbox_z.undo_last_change()
@@ -1172,21 +1186,42 @@ class Simulation(ParticleSim):
 
 
 class SimulationDisplay:
+    """Render a particle simulation in a Pygame window.
+
+    Attributes:
+        particlesim (ParticleSim): Simulation whose state is displayed.
+        screen (pygame.Surface): Window surface used for rendering.
+        clock (pygame.time.Clock): Clock used to limit the frame rate.
+        fps (int): Target frames per second.
+    """
+
     def __init__(
         self,
         particlesim: ParticleSim,
         fps: int = 60,
         windowtitle: str = "Particle Simulation",
     ):
+        """Initialize the display window and its frame-rate limiter.
+
+        Parameters:
+            particlesim (ParticleSim): Simulation to render.
+            fps (int): Target frame rate. Defaults to 60.
+            windowtitle (str): Window caption. Defaults to "Particle Simulation".
+        """
         self.particlesim = particlesim
 
-        self.screen = pygame.display.set_mode(tuple(10*self.particlesim.dims[0:2]))
+        self.screen = pygame.display.set_mode(tuple(10 * self.particlesim.dims[0:2]))
         pygame.display.set_caption(windowtitle)
         self.clock = pygame.time.Clock()
 
         self.set_fps(fps)
 
     def set_fps(self, fps):
+        """Set the target frame rate.
+
+        Parameters:
+            fps (int): Positive number of frames per second.
+        """
         if not isinstance(fps, (int, np.integer)):
             raise TypeError(f"Expected integer, got {type(fps)}.")
 
@@ -1196,6 +1231,7 @@ class SimulationDisplay:
         self.fps = int(fps)
 
     def run(self):
+        """Run the event, simulation-update, and rendering loop until the window closes."""
         running = True
         while running:
             # Handle events
@@ -1212,9 +1248,9 @@ class SimulationDisplay:
             m_max = max([P.mass for P in self.particlesim.particles])
             for particle in self.particlesim.particles:
                 # Draw particle (project 3D position to 2D, using x-y plane)
-                x = int(10*particle.position[0])
+                x = int(10 * particle.position[0])
                 y = self.screen.get_height() - 1 - int(10 * particle.position[1])
-                radius = int(10*particle.radius)
+                radius = int(10 * particle.radius)
                 pygame.draw.circle(
                     self.screen,
                     (0, 0, int((1 - particle.mass / m_max) * 255)),
