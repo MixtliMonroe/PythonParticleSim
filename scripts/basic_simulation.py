@@ -1,3 +1,5 @@
+"""Tkinter configuration interface and Pygame entry point for ParticleSim."""
+
 import re
 import tkinter as tk
 import numpy as np
@@ -23,6 +25,7 @@ _NUMERIC_POSITIVE_FLOAT_INPUT_PATTERN = re.compile(
 
 
 def main():
+    """Display the simulation settings window and start the simulation."""
     datacontroller = DataController()
     prompt = SimulationPrompt(datacontroller)
     prompt.mainloop()
@@ -33,6 +36,15 @@ def main():
 
 
 def rand_arange(min: float, max: float):
+    """Draw a floating-point value uniformly from an inclusive range.
+
+    Parameters:
+        min (float): Lower bound of the range.
+        max (float): Upper bound of the range.
+
+    Returns:
+        float: Random value greater than or equal to min and less than max.
+    """
     assert isnumeric(min), f"Expected numerical minimum, got {type(min)}"
     assert isnumeric(max), f"Expected numerical maximum, got {type(max)}"
     assert max > min, f"Invalid range: start {min} must be <= end {max}."
@@ -42,6 +54,11 @@ def rand_arange(min: float, max: float):
 
 
 def rand_unit_vector():
+    """Generate a random unit vector in three dimensions.
+
+    Returns:
+        np.ndarray: A normally distributed 3D vector normalized to length one.
+    """
     vector = np.random.normal(size=3)
     length = np.linalg.norm(vector)
     return vector / length
@@ -62,6 +79,11 @@ class IntEntry(ttk.Entry):
         self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
 
     def set_strictly_positive(self, val: bool):
+        """Configure whether only positive integer values are accepted.
+
+        Parameters:
+            val (bool): True to require positive values; otherwise False.
+        """
         if not isinstance(val, bool):
             raise TypeError(f"Expected bool, got {type(val)}")
 
@@ -125,6 +147,7 @@ class IntEntry(ttk.Entry):
         self.master.focus_set()
 
     def undo_last_change(self):
+        """Restore the integer value last stored programmatically."""
         if self.last_int is None:
             raise ValueError("IntEntry: No value to undo to")
         self.set_value(self.last_int)
@@ -145,6 +168,11 @@ class FloatEntry(ttk.Entry):
         self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
 
     def set_strictly_positive(self, val: bool):
+        """Configure whether only positive floating-point values are accepted.
+
+        Parameters:
+            val (bool): True to require positive values; otherwise False.
+        """
         if not isinstance(val, bool):
             raise TypeError(f"Expected bool, got {type(val)}")
 
@@ -206,12 +234,25 @@ class FloatEntry(ttk.Entry):
         self.master.focus_set()
 
     def undo_last_change(self):
+        """Restore the floating-point value last stored programmatically."""
         if self.last_float is None:
             raise ValueError("FloatEntry: No value to undo to")
         self.set_value(self.last_float)
 
 
 class DataController:
+    """Store and validate settings used to construct a particle simulation.
+
+    Attributes:
+        n_particles (int): Number of particles to generate.
+        cor (float): Coefficient of restitution.
+        mass_range (tuple): Inclusive random-mass range.
+        radius_range (tuple): Inclusive random-radius range.
+        speed_range (tuple): Inclusive random-speed range.
+        gravity (np.ndarray): Gravity vector with shape (3,).
+        bbox_dims (np.ndarray): Bounding-box dimensions with shape (3,).
+    """
+
     def __init__(
         self,
         n_particles=10,
@@ -222,6 +263,17 @@ class DataController:
         gravity=None,
         bbox_dims=None,
     ):
+        """Initialize simulation settings with defaults or provided values.
+
+        Parameters:
+            n_particles (int): Number of particles to generate.
+            cor (numeric): Coefficient of restitution in the range [0, 1].
+            mass_range (tuple): Two-element random-mass range.
+            radius_range (tuple): Two-element random-radius range.
+            speed_range (tuple): Two-element random-speed range.
+            gravity (array-like or None): Gravity vector with shape (3,).
+            bbox_dims (array-like or None): Bounding-box dimensions with shape (3,).
+        """
 
         self.set_n_particles(n_particles)
         self.set_cor(cor)
@@ -238,6 +290,11 @@ class DataController:
         self.set_bbox_dims(bbox_dims)
 
     def set_n_particles(self, n_particles):
+        """Set the number of particles.
+
+        Parameters:
+            n_particles (int): Positive number of particles.
+        """
         if not isinstance(n_particles, (int, np.integer)):
             raise TypeError(f"Expected integer, got {type(n_particles)}.")
 
@@ -247,9 +304,19 @@ class DataController:
         self.n_particles = int(n_particles)
 
     def get_n_particles(self):
+        """Return the number of particles.
+
+        Returns:
+            int: Configured particle count.
+        """
         return self.n_particles
 
     def set_cor(self, cor):
+        """Set the coefficient of restitution.
+
+        Parameters:
+            cor (numeric): Coefficient in the range [0, 1].
+        """
         if not isnumeric(cor):
             raise TypeError(f"Expected number, got {type(cor)}.")
 
@@ -261,9 +328,19 @@ class DataController:
         self.cor = float(cor)
 
     def get_cor(self):
+        """Return the coefficient of restitution.
+
+        Returns:
+            float: Configured coefficient of restitution.
+        """
         return self.cor
 
     def set_mass_range(self, mass_range):
+        """Set the inclusive random-mass range.
+
+        Parameters:
+            mass_range (tuple): Positive lower and upper mass bounds.
+        """
         if not isinstance(mass_range, tuple):
             raise TypeError(f"Expected tuple, got {type(mass_range)}.")
 
@@ -289,9 +366,19 @@ class DataController:
         self.mass_range = mass_range
 
     def get_mass_range(self):
+        """Return the random-mass range.
+
+        Returns:
+            tuple: Configured lower and upper mass bounds.
+        """
         return self.mass_range
 
     def set_radius_range(self, radius_range):
+        """Set the inclusive random-radius range.
+
+        Parameters:
+            radius_range (tuple): Positive lower and upper radius bounds.
+        """
         if not isinstance(radius_range, tuple):
             raise TypeError(f"Expected tuple, got {type(radius_range)}.")
 
@@ -317,9 +404,19 @@ class DataController:
         self.radius_range = radius_range
 
     def get_radius_range(self):
+        """Return the random-radius range.
+
+        Returns:
+            tuple: Configured lower and upper radius bounds.
+        """
         return self.radius_range
 
     def set_speed_range(self, speed_range):
+        """Set the inclusive random-speed range.
+
+        Parameters:
+            speed_range (tuple): Non-negative lower and upper speed bounds.
+        """
         if not isinstance(speed_range, tuple):
             raise TypeError(f"Expected tuple, got {type(speed_range)}.")
 
@@ -345,15 +442,35 @@ class DataController:
         self.speed_range = speed_range
 
     def get_speed_range(self):
+        """Return the random-speed range.
+
+        Returns:
+            tuple: Configured lower and upper speed bounds.
+        """
         return self.speed_range
 
     def set_gravity(self, gravity):
+        """Set the gravity vector.
+
+        Parameters:
+            gravity (array-like): Numeric vector with shape (3,).
+        """
         self.gravity = _valid_3d_vector(gravity)
 
     def get_gravity(self):
+        """Return the gravity vector.
+
+        Returns:
+            np.ndarray: Gravity vector with shape (3,).
+        """
         return self.gravity
 
     def set_bbox_dims(self, bbox_dims):
+        """Set the non-negative bounding-box dimensions.
+
+        Parameters:
+            bbox_dims (array-like): Width, height, and depth with shape (3,).
+        """
         bbox_dims = _valid_3d_vector(bbox_dims)
 
         if any([x < 0 for x in bbox_dims]):
@@ -362,11 +479,23 @@ class DataController:
         self.bbox_dims = bbox_dims
 
     def get_bbox_dims(self):
+        """Return the bounding-box dimensions.
+
+        Returns:
+            np.ndarray: Width, height, and depth with shape (3,).
+        """
         return self.bbox_dims
 
 
 class SimulationPrompt(tk.Tk):
+    """Tkinter window that collects and validates particle simulation settings."""
+
     def __init__(self, datacontroller: DataController):
+        """Initialize the settings window.
+
+        Parameters:
+            datacontroller (DataController): Shared simulation configuration.
+        """
         super().__init__()
 
         self.datacontroller = datacontroller
@@ -392,6 +521,7 @@ class SimulationPrompt(tk.Tk):
         self.columnconfigure(0, weight=1)
 
     def construct_header(self):
+        """Create the settings-window title label."""
         header = ttk.Label(
             self,
             text="Simulation Settings",
@@ -401,18 +531,26 @@ class SimulationPrompt(tk.Tk):
         header.grid(column=0, row=0, sticky="ew")
 
     def construct_confirm_button(self):
+        """Create the button that confirms the displayed settings."""
         confirm_button = ttk.Button(self, text="Confirm", command=self.confirm)
         confirm_button.grid(column=0, row=3, pady=(16, 8))
 
     def confirm(self):
+        """Record confirmation and close the settings window."""
         self.confirmed = True
         self.destroy()
 
 
 class ParticleControls(ttk.Frame):
-    "Controls for particle properties of the simulation."
+    """Controls for particle properties of the simulation."""
 
     def __init__(self, parent, datacontroller: DataController):
+        """Initialize particle configuration controls.
+
+        Parameters:
+            parent (tk.Widget): Parent Tkinter container.
+            datacontroller (DataController): Shared simulation configuration.
+        """
         super().__init__(parent)
 
         self.datacontroller = datacontroller
@@ -435,6 +573,11 @@ class ParticleControls(ttk.Frame):
         self.columnconfigure(3, weight=1)
 
     def construct_n_particles_setting(self, row):
+        """Create the number-of-particles entry control.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -467,6 +610,11 @@ class ParticleControls(ttk.Frame):
         )
 
     def construct_cor_settings(self, row):
+        """Create the coefficient-of-restitution entry control.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -500,6 +648,11 @@ class ParticleControls(ttk.Frame):
         entry_cor.bind("<FocusOut>", lambda event: entry_cor.undo_last_change())
 
     def construct_mass_range_setting(self, row):
+        """Create lower- and upper-bound controls for particle mass.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -570,6 +723,11 @@ class ParticleControls(ttk.Frame):
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
 
     def construct_radius_range_setting(self, row):
+        """Create lower- and upper-bound controls for particle radius.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -640,6 +798,11 @@ class ParticleControls(ttk.Frame):
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
 
     def construct_speed_range_setting(self, row):
+        """Create lower- and upper-bound controls for particle speed.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -709,9 +872,15 @@ class ParticleControls(ttk.Frame):
 
 
 class StageControls(ttk.Frame):
-    "Controls for stage of the simulation."
+    """Controls for gravity and bounding-box settings."""
 
     def __init__(self, parent, datacontroller: DataController):
+        """Initialize stage configuration controls.
+
+        Parameters:
+            parent (tk.Widget): Parent Tkinter container.
+            datacontroller (DataController): Shared simulation configuration.
+        """
         super().__init__(parent)
 
         self.datacontroller = datacontroller
@@ -732,6 +901,11 @@ class StageControls(ttk.Frame):
         self.columnconfigure(6, weight=1)
 
     def construct_gravity_settings(self, row):
+        """Create controls for the three gravity-vector components.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -832,6 +1006,11 @@ class StageControls(ttk.Frame):
         entry_grav_z.bind("<FocusOut>", lambda event: entry_grav_z.undo_last_change())
 
     def construct_bounding_box_settings(self, row):
+        """Create controls for bounding-box width, height, and depth.
+
+        Parameters:
+            row (int): Grid row in the parent frame.
+        """
         # Set label
         label = ttk.Label(
             self,
@@ -933,7 +1112,14 @@ class StageControls(ttk.Frame):
 
 
 class Simulation(ParticleSim):
+    """Generate and run a ParticleSim instance from GUI settings."""
+
     def __init__(self, datacontroller: DataController):
+        """Initialize the simulation using controller settings.
+
+        Parameters:
+            datacontroller (DataController): Configured particle and stage settings.
+        """
         super().__init__()
 
         self.datacontroller = datacontroller
@@ -946,6 +1132,7 @@ class Simulation(ParticleSim):
         self.generate_particles()
 
     def generate_particles(self):
+        """Create particles with random positions, velocities, masses, and radii."""
         N = self.datacontroller.get_n_particles()
         vmin, vmax = self.datacontroller.get_speed_range()
         mmin, mmax = self.datacontroller.get_mass_range()
