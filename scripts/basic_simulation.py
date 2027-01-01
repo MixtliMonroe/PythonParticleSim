@@ -29,6 +29,23 @@ def main():
     if not prompt.confirmed:
         return
 
+    simulation = Simulation(datacontroller)
+
+
+def rand_arange(min: float, max: float):
+    assert isnumeric(min), f"Expected numerical minimum, got {type(min)}"
+    assert isnumeric(max), f"Expected numerical maximum, got {type(max)}"
+    assert max > min, f"Invalid range: start {min} must be <= end {max}."
+
+    rand = np.random.rand()
+    return (max - min) * rand + min
+
+
+def rand_unit_vector():
+    vector = np.random.normal(size=3)
+    length = np.linalg.norm(vector)
+    return vector / length
+
 
 class IntEntry(ttk.Entry):
     """Tkinter entry widget that accepts only valid integer input. Optionally also constrains for positive integers."""
@@ -913,6 +930,49 @@ class StageControls(ttk.Frame):
 
         entry_bbox_z.bind("<Return>", lambda event: set_bbox_z())
         entry_bbox_z.bind("<FocusOut>", lambda event: entry_bbox_z.undo_last_change())
+
+
+class Simulation(ParticleSim):
+    def __init__(self, datacontroller: DataController):
+        super().__init__()
+
+        self.datacontroller = datacontroller
+
+        width, height, depth = datacontroller.get_bbox_dims()
+        self.set_boundaries(width, height, depth)
+        self.set_gravity(datacontroller.get_gravity())
+        self.set_cor(datacontroller.get_cor())
+
+        self.generate_particles()
+
+    def generate_particles(self):
+        N = self.datacontroller.get_n_particles()
+        vmin, vmax = self.datacontroller.get_speed_range()
+        mmin, mmax = self.datacontroller.get_mass_range()
+        rmin, rmax = self.datacontroller.get_radius_range()
+
+        width, height, depth = self.dims
+
+        particles = []
+        for _ in range(N):
+            speed = rand_arange(vmin, vmax)
+            mass = rand_arange(mmin, mmax)
+            radius = rand_arange(rmin, rmax)
+
+            velocity = speed * rand_unit_vector()
+            position = np.array(
+                [
+                    rand_arange(radius / 2, width - radius / 2),
+                    rand_arange(radius / 2, height - radius / 2),
+                    rand_arange(radius / 2, depth - radius / 2),
+                ]
+            )
+
+            particles.append(
+                Particle(position=position, velocity=velocity, mass=mass, radius=radius)
+            )
+
+        self.add_particles(particles)
 
 
 if __name__ == "__main__":
