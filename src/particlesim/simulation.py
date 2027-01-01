@@ -41,7 +41,7 @@ def _valid_3d_vector(vector):
     if not issubclass(vector.dtype.type, Numeric):
         raise TypeError(f"Expected a numeric vector, got {vector.dtype}.")
 
-    return vector.copy()
+    return vector.copy().astype(np.float64)
 
 
 class Particle:
@@ -58,7 +58,7 @@ class Particle:
     default_position: np.ndarray = np.array([0.0, 0.0, 0.0])
     default_velocity: np.ndarray = np.array([0.0, 0.0, 0.0])
     default_mass: Numeric = 1.0
-    defualt_radius: Numeric = 1.0
+    default_radius: Numeric = 1.0
 
     def __init__(
         self,
@@ -89,7 +89,7 @@ class Particle:
         self.set_mass(mass)
 
         if radius is None:
-            radius = Particle.defualt_radius
+            radius = Particle.default_radius
         self.set_radius(radius)
 
     def __str__(self):
