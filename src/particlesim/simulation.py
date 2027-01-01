@@ -148,8 +148,8 @@ class Particle:
         if not isnumeric(mass):
             raise TypeError(f"Expected numeric mass, got {type(mass)}.")
 
-        if mass < 0:
-            raise ValueError("Unphysical negative mass.")
+        if mass <= 0:
+            raise ValueError("Unphysical zero or negative mass.")
 
         self.mass = mass
 
@@ -162,8 +162,8 @@ class Particle:
         if not isnumeric(radius):
             raise TypeError(f"Expected numeric radius, got {type(radius)}.")
 
-        if radius < 0:
-            raise ValueError("Unphysical negative radius.")
+        if radius <= 0:
+            raise ValueError("Unphysical zero or negative radius.")
 
         self.radius = radius
 
