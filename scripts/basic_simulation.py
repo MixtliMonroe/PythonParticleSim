@@ -193,10 +193,11 @@ class FloatEntry(ttk.Entry):
 
 
 class DataController:
-    def __init__(self, n_particles=10, mass_range=(1, 1)):
+    def __init__(self, n_particles=10, mass_range=(1, 1), radius_range=(1, 1)):
 
         self.set_n_particles(n_particles)
         self.set_mass_range(mass_range)
+        self.set_radius_range(radius_range)
 
     def set_n_particles(self, n_particles):
         if not isinstance(n_particles, (int, np.integer)):
@@ -237,6 +238,34 @@ class DataController:
 
     def get_mass_range(self):
         return self.mass_range
+
+    def set_radius_range(self, radius_range):
+        if not isinstance(radius_range, tuple):
+            raise TypeError(f"Expected tuple, got {type(radius_range)}.")
+
+        if len(radius_range) != 2:
+            raise ValueError(
+                f"Expected tuple of length 2, got tuple of length {len(radius_range)}."
+            )
+
+        if not all([isnumeric(x) for x in radius_range]):
+            bad_types = sorted(
+                {type(x).__name__ for x in radius_range if not isnumeric(x)}
+            )
+            raise TypeError(f"Expected tuple of numbers, got types {bad_types}")
+
+        if any([x <= 0 for x in radius_range]):
+            raise ValueError("Unphysical negative or zero radius.")
+
+        if radius_range[0] > radius_range[1]:
+            raise ValueError(
+                f"Invalid range {radius_range}: start {radius_range[0]} must be <= end {radius_range[1]}."
+            )
+
+        self.radius_range = radius_range
+
+    def get_radius_range(self):
+        return self.radius_range
 
 
 class SimulationPrompt(tk.Tk):
@@ -288,6 +317,7 @@ class ParticleControls(ttk.Frame):
 
         self.construct_n_particles_setting(row=1)
         self.construct_mass_range_setting(row=2)
+        self.construct_radius_range_setting(row=3)
 
         self.columnconfigure(1, weight=1)
         self.columnconfigure(3, weight=1)
@@ -375,6 +405,66 @@ class ParticleControls(ttk.Frame):
                 entry_vmax.set_value(vmax)
                 entry_vmax.unfocus()
                 self.datacontroller.set_mass_range((vmin, vmax))
+
+        entry_vmax.bind("<Return>", lambda event: set_vmax())
+        entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
+
+    def construct_radius_range_setting(self, row):
+        # Set label
+        label = ttk.Label(
+            self,
+            text="Random radius range:",
+            font=("TkDefaultFont", 10),
+            anchor="w",
+        )
+        label.grid(column=0, row=row, sticky="ew")
+
+        # Make vmin entry
+        entry_vmin = FloatEntry(self, is_positive=True)
+        entry_vmin.set_value(self.datacontroller.get_radius_range()[0])
+        entry_vmin.grid(column=1, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_vmin():
+            vmin = entry_vmin.get_float()
+            vmax = self.datacontroller.get_radius_range()[1]
+
+            if vmin == 0:
+                entry_vmin.flash_invalid()
+            elif vmin > vmax:
+                entry_vmin.flash_invalid()
+            else:
+                entry_vmin.set_value(vmin)
+                entry_vmin.unfocus()
+                self.datacontroller.set_radius_range((vmin, vmax))
+
+        entry_vmin.bind("<Return>", lambda event: set_vmin())
+        entry_vmin.bind("<FocusOut>", lambda event: entry_vmin.undo_last_change())
+
+        delimiter_label = ttk.Label(
+            self,
+            text="to",
+            font=("TkDefaultFont", 10),
+            anchor="w",
+        )
+        delimiter_label.grid(column=2, row=row, sticky="ew", padx=1)
+
+        # Make vmax entry
+        entry_vmax = FloatEntry(self, is_positive=True)
+        entry_vmax.set_value(self.datacontroller.get_radius_range()[1])
+        entry_vmax.grid(column=3, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_vmax():
+            vmax = entry_vmax.get_float()
+            vmin = self.datacontroller.get_radius_range()[0]
+
+            if vmax < vmin:
+                entry_vmax.flash_invalid()
+            else:
+                entry_vmax.set_value(vmax)
+                entry_vmax.unfocus()
+                self.datacontroller.set_radius_range((vmin, vmax))
 
         entry_vmax.bind("<Return>", lambda event: set_vmax())
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
