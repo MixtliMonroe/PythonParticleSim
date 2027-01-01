@@ -213,7 +213,7 @@ class DataController:
         self.set_gravity(gravity)
 
         if bbox_dims is None:
-            bbox_dims = np.array([10.0, 10.0, 10.0])
+            bbox_dims = np.array([10.0, 10.0, 1.0])
         self.set_bbox_dims(bbox_dims)
 
     def set_n_particles(self, n_particles):
