@@ -3,6 +3,7 @@ import tkinter as tk
 import numpy as np
 from decimal import Decimal, InvalidOperation
 from tkinter import ttk
+from particlesim.simulation import Particle, ParticleSim, isnumeric
 
 _NUMERIC_INTEGER_INPUT_PATTERN = re.compile(
     r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+]?\d*)?"
@@ -79,7 +80,7 @@ class IntEntry(ttk.Entry):
                 raise InvalidOperation
             return int(value)
         except (InvalidOperation, ValueError):
-            self._flash_invalid()
+            self.flash_invalid()
             return default
 
     def set_value(self, val: int | None):
@@ -94,7 +95,7 @@ class IntEntry(ttk.Entry):
         self.insert(0, formatted)
         self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
 
-    def _flash_invalid(self):
+    def flash_invalid(self):
         """Brief visual cue when an incomplete string is submitted."""
         # Simple bell / alert
         self.bell()
@@ -159,7 +160,7 @@ class FloatEntry(ttk.Entry):
 
             return float(raw)
         except ValueError:
-            self._flash_invalid()
+            self.flash_invalid()
             return default
 
     def set_value(self, val: float | None):
@@ -175,7 +176,7 @@ class FloatEntry(ttk.Entry):
         self.insert(0, formatted)
         self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
 
-    def _flash_invalid(self):
+    def flash_invalid(self):
         """Brief visual cue when an incomplete string is submitted."""
         # Simple bell / alert
         self.bell()
@@ -192,9 +193,10 @@ class FloatEntry(ttk.Entry):
 
 
 class DataController:
-    def __init__(self, n_particles=10):
+    def __init__(self, n_particles=10, mass_range=(1, 1)):
 
         self.set_n_particles(n_particles)
+        self.set_mass_range(mass_range)
 
     def set_n_particles(self, n_particles):
         if not isinstance(n_particles, (int, np.integer)):
@@ -208,6 +210,34 @@ class DataController:
     def get_n_particles(self):
         return self.n_particles
 
+    def set_mass_range(self, mass_range):
+        if not isinstance(mass_range, tuple):
+            raise TypeError(f"Expected tuple, got {type(mass_range)}.")
+
+        if len(mass_range) != 2:
+            raise ValueError(
+                f"Expected tuple of length 2, got tuple of length {len(mass_range)}."
+            )
+
+        if not all([isnumeric(x) for x in mass_range]):
+            bad_types = sorted(
+                {type(x).__name__ for x in mass_range if not isnumeric(x)}
+            )
+            raise TypeError(f"Expected tuple of numbers, got types {bad_types}")
+
+        if any([x <= 0 for x in mass_range]):
+            raise ValueError("Unphysical negative or zero mass.")
+
+        if mass_range[0] > mass_range[1]:
+            raise ValueError(
+                f"Invalid range {mass_range}: start {mass_range[0]} must be <= end {mass_range[1]}."
+            )
+
+        self.mass_range = mass_range
+
+    def get_mass_range(self):
+        return self.mass_range
+
 
 class SimulationPrompt(tk.Tk):
     def __init__(self, datacontroller: DataController):
@@ -218,8 +248,13 @@ class SimulationPrompt(tk.Tk):
         self.title("Simulation settings")
 
         self.construct_header()
-        self.construct_setting_n_particles()
+
+        particlecontrols = ParticleControls(self, datacontroller)
+        particlecontrols.grid(column=0, row=1, sticky="ew")
+
         self.construct_confirm_button()
+
+        self.columnconfigure(0, weight=1)
 
     def construct_header(self):
         header = ttk.Label(
@@ -229,43 +264,120 @@ class SimulationPrompt(tk.Tk):
             anchor="center",
         )
         header.grid(column=0, row=0, sticky="ew")
-        self.columnconfigure(0, weight=1)
 
-    def construct_setting_n_particles(self):
-        self.setting_n_particles = ttk.Frame()
-        self.setting_n_particles.grid(column=0, row=1, pady=(8, 0))
+    def construct_confirm_button(self):
+        confirm_button = ttk.Button(self, text="Confirm", command=self.destroy)
+        confirm_button.grid(column=0, row=2, pady=(8, 2))
 
+
+class ParticleControls(ttk.Frame):
+    "Controls for particle properties of the simulation."
+
+    def __init__(self, parent, datacontroller: DataController):
+        super().__init__(parent)
+
+        self.datacontroller = datacontroller
+
+        header = ttk.Label(
+            self,
+            text="Particle Settings",
+            font=("TkDefaultFont", 12),
+            anchor="center",
+        )
+        header.grid(column=0, row=0, pady=(8, 2), sticky="ew", columnspan=4)
+
+        self.construct_n_particles_setting(row=1)
+        self.construct_mass_range_setting(row=2)
+
+        self.columnconfigure(1, weight=1)
+        self.columnconfigure(3, weight=1)
+
+    def construct_n_particles_setting(self, row):
         # Set label
         label = ttk.Label(
-            self.setting_n_particles,
+            self,
             text="Number of particles:",
             font=("TkDefaultFont", 10),
             anchor="w",
         )
-
-        label.grid(column=0, row=0, sticky="ew")
-        self.columnconfigure(0, weight=1)
+        label.grid(column=0, row=row, sticky="ew")
 
         # Make entry
-        self.entry_n_particles = IntEntry(self.setting_n_particles, is_positive=True)
-        self.entry_n_particles.set_value(self.datacontroller.get_n_particles())
-        self.entry_n_particles.grid(row=0, column=1, sticky="ew")
+        entry_n_particles = IntEntry(self, is_positive=True)
+        entry_n_particles.set_value(self.datacontroller.get_n_particles())
+        entry_n_particles.grid(column=1, row=row, sticky="ew", columnspan=3)
 
         # Define enter and losefocus functionality
         def set_n_particles():
-            val = self.entry_n_particles.get_int()
-            self.entry_n_particles.set_value(val)
-            self.entry_n_particles.unfocus()
+            val = entry_n_particles.get_int()
+            entry_n_particles.set_value(val)
+            entry_n_particles.unfocus()
             self.datacontroller.set_n_particles(val)
 
-        self.entry_n_particles.bind("<Return>", lambda event: set_n_particles())
-        self.entry_n_particles.bind(
-            "<FocusOut>", lambda event: self.entry_n_particles.undo_last_change()
+        entry_n_particles.bind("<Return>", lambda event: set_n_particles())
+        entry_n_particles.bind(
+            "<FocusOut>", lambda event: entry_n_particles.undo_last_change()
         )
 
-    def construct_confirm_button(self):
-        confirm_button = ttk.Button(self, text="Confirm", command=self.destroy)
-        confirm_button.grid(column=0, row=2)
+    def construct_mass_range_setting(self, row):
+        # Set label
+        label = ttk.Label(
+            self,
+            text="Random mass range:",
+            font=("TkDefaultFont", 10),
+            anchor="w",
+        )
+        label.grid(column=0, row=row, sticky="ew")
+
+        # Make vmin entry
+        entry_vmin = FloatEntry(self, is_positive=True)
+        entry_vmin.set_value(self.datacontroller.get_mass_range()[0])
+        entry_vmin.grid(column=1, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_vmin():
+            vmin = entry_vmin.get_float()
+            vmax = self.datacontroller.get_mass_range()[1]
+
+            if vmin == 0:
+                entry_vmin.flash_invalid()
+            elif vmin > vmax:
+                entry_vmin.flash_invalid()
+            else:
+                entry_vmin.set_value(vmin)
+                entry_vmin.unfocus()
+                self.datacontroller.set_mass_range((vmin, vmax))
+
+        entry_vmin.bind("<Return>", lambda event: set_vmin())
+        entry_vmin.bind("<FocusOut>", lambda event: entry_vmin.undo_last_change())
+
+        delimiter_label = ttk.Label(
+            self,
+            text="to",
+            font=("TkDefaultFont", 10),
+            anchor="w",
+        )
+        delimiter_label.grid(column=2, row=row, sticky="ew", padx=1)
+
+        # Make vmax entry
+        entry_vmax = FloatEntry(self, is_positive=True)
+        entry_vmax.set_value(self.datacontroller.get_mass_range()[1])
+        entry_vmax.grid(column=3, row=row, sticky="ew")
+
+        # Define enter and losefocus functionality
+        def set_vmax():
+            vmax = entry_vmax.get_float()
+            vmin = self.datacontroller.get_mass_range()[0]
+
+            if vmax < vmin:
+                entry_vmax.flash_invalid()
+            else:
+                entry_vmax.set_value(vmax)
+                entry_vmax.unfocus()
+                self.datacontroller.set_mass_range((vmin, vmax))
+
+        entry_vmax.bind("<Return>", lambda event: set_vmax())
+        entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
 
 
 if __name__ == "__main__":
