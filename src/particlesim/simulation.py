@@ -78,19 +78,19 @@ class Particle:
         """
         if position is None:
             position = Particle.default_position.copy()
-        self.set_position(position)
+        self.position = position
 
         if velocity is None:
             velocity = Particle.default_velocity.copy()
-        self.set_velocity(velocity)
+        self.velocity = velocity
 
         if mass is None:
             mass = Particle.default_mass
-        self.set_mass(mass)
+        self.mass = mass
 
         if radius is None:
             radius = Particle.default_radius
-        self.set_radius(radius)
+        self.radius = radius
 
     def __str__(self):
         """Return a readable description of the particle.
@@ -106,14 +106,13 @@ class Particle:
         )
         return string
 
-    def set_position(self, x):
-        """
-        Set the particle's position.
+    @property
+    def position(self) -> np.ndarray:
+        return self._position
 
-        Parameters:
-            x (array-like): New numeric position; must have shape (3,).
-        """
-        self.position = _valid_3d_vector(x)
+    @position.setter
+    def position(self, value: npt.ArrayLike) -> None:
+        self._position = _valid_3d_vector(value)
 
     def change_position(self, dx):
         """Displace the particle by a 3D vector.
@@ -121,15 +120,15 @@ class Particle:
         Parameters:
             dx (array-like): Numeric displacement vector with shape (3,).
         """
-        self.position += _valid_3d_vector(dx)
+        self._position += _valid_3d_vector(dx)
 
-    def set_velocity(self, v):
-        """Set the particle's velocity.
+    @property
+    def velocity(self) -> np.ndarray:
+        return self._velocity
 
-        Parameters:
-            v (array-like): New numeric velocity vector with shape (3,).
-        """
-        self.velocity = _valid_3d_vector(v)
+    @velocity.setter
+    def velocity(self, value: npt.ArrayLike) -> None:
+        self._velocity = _valid_3d_vector(value)
 
     def change_velocity(self, dv):
         """Change the particle's velocity by a 3D vector.
@@ -137,35 +136,31 @@ class Particle:
         Parameters:
             dv (array-like): Numeric velocity change with shape (3,).
         """
-        self.velocity += _valid_3d_vector(dv)
+        self._velocity += _valid_3d_vector(dv)
 
-    def set_mass(self, mass):
-        """Set the particle's non-negative mass.
+    @property
+    def mass(self) -> Numeric:
+        return self._mass
 
-        Parameters:
-            mass (numeric): New particle mass.
-        """
-        if not isnumeric(mass):
-            raise TypeError(f"Expected numeric mass, got {type(mass)}.")
-
-        if mass <= 0:
+    @mass.setter
+    def mass(self, value: Numeric) -> None:
+        if not isnumeric(value):
+            raise TypeError(f"Expected numeric mass, got {type(value)}.")
+        if value <= 0:
             raise ValueError("Unphysical zero or negative mass.")
+        self._mass = value
 
-        self.mass = mass
+    @property
+    def radius(self) -> Numeric:
+        return self._radius
 
-    def set_radius(self, radius):
-        """Set the particle's non-negative radius.
-
-        Parameters:
-            radius (numeric): New particle radius.
-        """
-        if not isnumeric(radius):
-            raise TypeError(f"Expected numeric radius, got {type(radius)}.")
-
-        if radius <= 0:
+    @radius.setter
+    def radius(self, value: Numeric) -> None:
+        if not isnumeric(value):
+            raise TypeError(f"Expected numeric radius, got {type(value)}.")
+        if value <= 0:
             raise ValueError("Unphysical zero or negative radius.")
-
-        self.radius = radius
+        self._radius = value
 
 
 class OctTree:
@@ -234,16 +229,15 @@ class ParticleSim:
 
         if cor is None:
             cor = ParticleSim.default_cor
-        self.set_cor(cor)
+        self.cor = cor
 
         if dims is None:
             dims = ParticleSim.default_dims
-        dims = _valid_3d_vector(dims)
-        self.set_boundaries(dims[0], dims[1], dims[2])
+        self.dims = dims
 
         if gravity is None:
             gravity = ParticleSim.default_gravity
-        self.set_gravity(gravity)
+        self.gravity = gravity
 
         self.time = 0.0
 
@@ -300,66 +294,43 @@ class ParticleSim:
 
         self._phasespace_aspect_ratio = np.sqrt(pos_var / mom_var)
 
-    def set_gravity(self, gravity):
-        """Set the simulation's gravity vector.
+    @property
+    def gravity(self) -> np.ndarray:
+        return self._gravity
 
-        Parameters:
-            gravity (array-like): Numeric gravity vector with shape (3,).
-        """
-        gravity = _valid_3d_vector(gravity)
+    @gravity.setter
+    def gravity(self, value: npt.ArrayLike) -> None:
+        self._gravity = _valid_3d_vector(value)
+        self._point_of_lowest_gpe = np.where(
+            np.sign(self._gravity) == 1, self.dims, 0
+        )
 
-        self.gravity = gravity
+    @property
+    def cor(self) -> Numeric:
+        return self._cor
 
-        self._point_of_lowest_gpe = np.where(np.sign(self.gravity) == 1, self.dims, 0)
-
-    def set_cor(self, cor):
-        """Set the coefficient of restitution.
-
-        Parameters:
-            cor (numeric): Coefficient of restitution between 0 and 1, inclusive.
-        """
-        if not isnumeric(cor):
+    @cor.setter
+    def cor(self, value: Numeric) -> None:
+        if not isnumeric(value):
             raise TypeError(
-                f"Expected numeric coefficient of restitution, got {type(cor)}."
+                f"Expected numeric coefficient of restitution, got {type(value)}."
             )
-
-        if (cor < 0) or (cor > 1):
+        if value < 0 or value > 1:
             raise ValueError(
-                f"Unphysical coefficient of restitution. Expected 0 <= cor <= 1, got {cor}"
+                f"Unphysical coefficient of restitution. Expected 0 <= cor <= 1, got {value}"
             )
+        self._cor = value
 
-        self.cor = cor
+    @property
+    def dims(self) -> np.ndarray:
+        return self._dims
 
-    def set_boundaries(self, width, height, depth):
-        """Set the non-negative dimensions of the simulation boundaries.
-
-        Parameters:
-            width (numeric): Width of the simulation region.
-            height (numeric): Height of the simulation region.
-            depth (numeric): Depth of the simulation region.
-        """
-        # Width type checking
-        if not isnumeric(width):
-            raise TypeError(f"Expected numeric width, got {type(width)}.")
-
-        if width < 0:
-            raise ValueError(f"Unphysical negative width.")
-
-        # Height type checking
-        if not isnumeric(height):
-            raise TypeError(f"Expected numeric height, got {type(height)}.")
-
-        if height < 0:
-            raise ValueError(f"Unphysical negative height.")
-
-        # Height type checking
-        if not isnumeric(depth):
-            raise TypeError(f"Expected numeric depth, got {type(depth)}.")
-
-        if depth < 0:
-            raise ValueError(f"Unphysical negative depth.")
-
-        self.dims = np.array([width, height, depth])
+    @dims.setter
+    def dims(self, value: npt.ArrayLike) -> None:
+        dims = _valid_3d_vector(value)
+        if any(dimension < 0 for dimension in dims):
+            raise ValueError("Unphysical negative boundary dimension.")
+        self._dims = dims
 
     def get_total_KE(self):
         """Calculate the total kinetic energy of the particles.
@@ -519,10 +490,10 @@ class ParticleSim:
         centre_of_mass = (
             particle1.mass * particle1.position + particle2.mass * particle2.position
         ) / total_mass
-        particle1.set_position(
+        particle1.position = (
             centre_of_mass - collision_normal * sum_radii * particle2.mass / total_mass
         )
-        particle2.set_position(
+        particle2.position = (
             centre_of_mass + collision_normal * sum_radii * particle1.mass / total_mass
         )
 

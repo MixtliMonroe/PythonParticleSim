@@ -22,9 +22,9 @@ clock = pygame.time.Clock()
 
 # Create simulation
 Simulation = ParticleSim()
-Simulation.set_boundaries(width=width / 10, height=height / 10, depth=2)
-Simulation.set_gravity(np.array([0.0, 10.0, 0.0]))
-Simulation.set_cor(0.99)
+Simulation.dims = np.array([width / 10, height / 10, 2])
+Simulation.gravity = np.array([0.0, 10.0, 0.0])
+Simulation.cor = 0.99
 Simulation.add_particles(
     [
         Particle(

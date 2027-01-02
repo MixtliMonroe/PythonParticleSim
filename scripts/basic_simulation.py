@@ -81,22 +81,21 @@ class IntEntry(ttk.Entry):
         super().__init__(parent, **kwargs)
         self.last_int = None
 
-        self.set_strictly_positive(is_positive)
+        self.is_positive = is_positive
 
         self._reg_command = self.register(self._is_valid_int_keystroke)
 
         self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
 
-    def set_strictly_positive(self, val: bool):
-        """Configure whether only positive integer values are accepted.
+    @property
+    def is_positive(self) -> bool:
+        return self._is_positive
 
-        Parameters:
-            val (bool): True to require positive values; otherwise False.
-        """
-        if not isinstance(val, bool):
-            raise TypeError(f"Expected bool, got {type(val)}")
-
-        self.is_positive = val
+    @is_positive.setter
+    def is_positive(self, value: bool) -> None:
+        if not isinstance(value, bool):
+            raise TypeError(f"Expected bool, got {type(value)}")
+        self._is_positive = value
 
     def _is_valid_int_keystroke(self, val: str) -> bool:
         """Allow partial decimal and scientific-notation values while typing."""
@@ -170,22 +169,21 @@ class FloatEntry(ttk.Entry):
         super().__init__(parent, **kwargs)
         self.last_float = None
 
-        self.set_strictly_positive(is_positive)
+        self.is_positive = is_positive
 
         self._reg_command = self.register(self._is_valid_float_keystroke)
 
         self.configure(validate="key", validatecommand=(self._reg_command, "%P"))
 
-    def set_strictly_positive(self, val: bool):
-        """Configure whether only positive floating-point values are accepted.
+    @property
+    def is_positive(self) -> bool:
+        return self._is_positive
 
-        Parameters:
-            val (bool): True to require positive values; otherwise False.
-        """
-        if not isinstance(val, bool):
-            raise TypeError(f"Expected bool, got {type(val)}")
-
-        self.is_positive = val
+    @is_positive.setter
+    def is_positive(self, value: bool) -> None:
+        if not isinstance(value, bool):
+            raise TypeError(f"Expected bool, got {type(value)}")
+        self._is_positive = value
 
     def _is_valid_float_keystroke(self, val: str) -> bool:
         """Allow partial decimal and scientific-notation values while typing."""
@@ -284,48 +282,40 @@ class DataController:
             bbox_dims (array-like or None): Bounding-box dimensions with shape (3,).
         """
 
-        self.set_n_particles(n_particles)
-        self.set_cor(cor)
-        self.set_mass_range(mass_range)
-        self.set_radius_range(radius_range)
-        self.set_speed_range(speed_range)
+        self.n_particles = n_particles
+        self.cor = cor
+        self.mass_range = mass_range
+        self.radius_range = radius_range
+        self.speed_range = speed_range
 
         if gravity is None:
             gravity = np.array([0.0, -10.0, 0.0])
-        self.set_gravity(gravity)
+        self.gravity = gravity
 
         if bbox_dims is None:
             bbox_dims = np.array([50.0, 50.0, 1.0])
-        self.set_bbox_dims(bbox_dims)
+        self.bbox_dims = bbox_dims
 
-    def set_n_particles(self, n_particles):
-        """Set the number of particles.
+    @property
+    def n_particles(self):
+        return self._n_particles
 
-        Parameters:
-            n_particles (int): Positive number of particles.
-        """
+    @n_particles.setter
+    def n_particles(self, n_particles):
         if not isinstance(n_particles, (int, np.integer)):
             raise TypeError(f"Expected integer, got {type(n_particles)}.")
 
         if n_particles < 1:
             raise ValueError("Expected value greater than 0.")
 
-        self.n_particles = int(n_particles)
+        self._n_particles = int(n_particles)
 
-    def get_n_particles(self):
-        """Return the number of particles.
+    @property
+    def cor(self):
+        return self._cor
 
-        Returns:
-            int: Configured particle count.
-        """
-        return self.n_particles
-
-    def set_cor(self, cor):
-        """Set the coefficient of restitution.
-
-        Parameters:
-            cor (numeric): Coefficient in the range [0, 1].
-        """
+    @cor.setter
+    def cor(self, cor):
         if not isnumeric(cor):
             raise TypeError(f"Expected number, got {type(cor)}.")
 
@@ -334,22 +324,14 @@ class DataController:
                 "Unphysical coefficient of restitution: out of [0, 1] range."
             )
 
-        self.cor = float(cor)
+        self._cor = float(cor)
 
-    def get_cor(self):
-        """Return the coefficient of restitution.
+    @property
+    def mass_range(self):
+        return self._mass_range
 
-        Returns:
-            float: Configured coefficient of restitution.
-        """
-        return self.cor
-
-    def set_mass_range(self, mass_range):
-        """Set the inclusive random-mass range.
-
-        Parameters:
-            mass_range (tuple): Positive lower and upper mass bounds.
-        """
+    @mass_range.setter
+    def mass_range(self, mass_range):
         if not isinstance(mass_range, tuple):
             raise TypeError(f"Expected tuple, got {type(mass_range)}.")
 
@@ -372,22 +354,14 @@ class DataController:
                 f"Invalid range {mass_range}: start {mass_range[0]} must be <= end {mass_range[1]}."
             )
 
-        self.mass_range = mass_range
+        self._mass_range = mass_range
 
-    def get_mass_range(self):
-        """Return the random-mass range.
+    @property
+    def radius_range(self):
+        return self._radius_range
 
-        Returns:
-            tuple: Configured lower and upper mass bounds.
-        """
-        return self.mass_range
-
-    def set_radius_range(self, radius_range):
-        """Set the inclusive random-radius range.
-
-        Parameters:
-            radius_range (tuple): Positive lower and upper radius bounds.
-        """
+    @radius_range.setter
+    def radius_range(self, radius_range):
         if not isinstance(radius_range, tuple):
             raise TypeError(f"Expected tuple, got {type(radius_range)}.")
 
@@ -410,22 +384,14 @@ class DataController:
                 f"Invalid range {radius_range}: start {radius_range[0]} must be <= end {radius_range[1]}."
             )
 
-        self.radius_range = radius_range
+        self._radius_range = radius_range
 
-    def get_radius_range(self):
-        """Return the random-radius range.
+    @property
+    def speed_range(self):
+        return self._speed_range
 
-        Returns:
-            tuple: Configured lower and upper radius bounds.
-        """
-        return self.radius_range
-
-    def set_speed_range(self, speed_range):
-        """Set the inclusive random-speed range.
-
-        Parameters:
-            speed_range (tuple): Non-negative lower and upper speed bounds.
-        """
+    @speed_range.setter
+    def speed_range(self, speed_range):
         if not isinstance(speed_range, tuple):
             raise TypeError(f"Expected tuple, got {type(speed_range)}.")
 
@@ -448,52 +414,28 @@ class DataController:
                 f"Invalid range {speed_range}: start {speed_range[0]} must be <= end {speed_range[1]}."
             )
 
-        self.speed_range = speed_range
+        self._speed_range = speed_range
 
-    def get_speed_range(self):
-        """Return the random-speed range.
+    @property
+    def gravity(self):
+        return self._gravity
 
-        Returns:
-            tuple: Configured lower and upper speed bounds.
-        """
-        return self.speed_range
+    @gravity.setter
+    def gravity(self, gravity):
+        self._gravity = _valid_3d_vector(gravity)
 
-    def set_gravity(self, gravity):
-        """Set the gravity vector.
+    @property
+    def bbox_dims(self):
+        return self._bbox_dims
 
-        Parameters:
-            gravity (array-like): Numeric vector with shape (3,).
-        """
-        self.gravity = _valid_3d_vector(gravity)
-
-    def get_gravity(self):
-        """Return the gravity vector.
-
-        Returns:
-            np.ndarray: Gravity vector with shape (3,).
-        """
-        return self.gravity
-
-    def set_bbox_dims(self, bbox_dims):
-        """Set the non-negative bounding-box dimensions.
-
-        Parameters:
-            bbox_dims (array-like): Width, height, and depth with shape (3,).
-        """
+    @bbox_dims.setter
+    def bbox_dims(self, bbox_dims):
         bbox_dims = _valid_3d_vector(bbox_dims)
 
         if any([x < 0 for x in bbox_dims]):
             raise ValueError("Unphysical negative bounding box dimension(s).")
 
-        self.bbox_dims = bbox_dims
-
-    def get_bbox_dims(self):
-        """Return the bounding-box dimensions.
-
-        Returns:
-            np.ndarray: Width, height, and depth with shape (3,).
-        """
-        return self.bbox_dims
+        self._bbox_dims = bbox_dims
 
 
 class SimulationPrompt(tk.Tk):
@@ -598,7 +540,7 @@ class ParticleControls(ttk.Frame):
 
         # Make entry
         entry_n_particles = IntEntry(self, is_positive=True)
-        entry_n_particles.set_value(self.datacontroller.get_n_particles())
+        entry_n_particles.set_value(self.datacontroller.n_particles)
         entry_n_particles.grid(column=1, row=row, sticky="ew", columnspan=3)
 
         # Define enter and losefocus functionality
@@ -612,7 +554,7 @@ class ParticleControls(ttk.Frame):
 
             entry_n_particles.set_value(val)
             entry_n_particles.unfocus()
-            self.datacontroller.set_n_particles(val)
+            self.datacontroller.n_particles = val
 
         entry_n_particles.bind("<Return>", lambda event: set_n_particles())
         entry_n_particles.bind(
@@ -636,7 +578,7 @@ class ParticleControls(ttk.Frame):
 
         # Make entry
         entry_cor = FloatEntry(self, is_positive=True)
-        entry_cor.set_value(self.datacontroller.get_cor())
+        entry_cor.set_value(self.datacontroller.cor)
         entry_cor.grid(column=1, row=row, sticky="ew", columnspan=3)
 
         # Define enter and losefocus functionality
@@ -653,7 +595,7 @@ class ParticleControls(ttk.Frame):
             else:
                 entry_cor.set_value(val)
                 entry_cor.unfocus()
-                self.datacontroller.set_cor(val)
+                self.datacontroller.cor = val
 
         entry_cor.bind("<Return>", lambda event: set_cor())
         entry_cor.bind("<FocusOut>", lambda event: entry_cor.undo_last_change())
@@ -675,7 +617,7 @@ class ParticleControls(ttk.Frame):
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
-        entry_vmin.set_value(self.datacontroller.get_mass_range()[0])
+        entry_vmin.set_value(self.datacontroller.mass_range[0])
         entry_vmin.grid(column=1, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -687,7 +629,7 @@ class ParticleControls(ttk.Frame):
                 entry_vmin.unfocus()
                 return
 
-            vmax = self.datacontroller.get_mass_range()[1]
+            vmax = self.datacontroller.mass_range[1]
 
             if vmin == 0:
                 entry_vmin.flash_invalid()
@@ -696,7 +638,7 @@ class ParticleControls(ttk.Frame):
             else:
                 entry_vmin.set_value(vmin)
                 entry_vmin.unfocus()
-                self.datacontroller.set_mass_range((vmin, vmax))
+                self.datacontroller.mass_range = (vmin, vmax)
 
         entry_vmin.bind("<Return>", lambda event: set_vmin())
         entry_vmin.bind("<FocusOut>", lambda event: entry_vmin.undo_last_change())
@@ -711,7 +653,7 @@ class ParticleControls(ttk.Frame):
 
         # Make vmax entry
         entry_vmax = FloatEntry(self, is_positive=True)
-        entry_vmax.set_value(self.datacontroller.get_mass_range()[1])
+        entry_vmax.set_value(self.datacontroller.mass_range[1])
         entry_vmax.grid(column=3, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -723,14 +665,14 @@ class ParticleControls(ttk.Frame):
                 entry_vmax.unfocus()
                 return
 
-            vmin = self.datacontroller.get_mass_range()[0]
+            vmin = self.datacontroller.mass_range[0]
 
             if vmax < vmin:
                 entry_vmax.flash_invalid()
             else:
                 entry_vmax.set_value(vmax)
                 entry_vmax.unfocus()
-                self.datacontroller.set_mass_range((vmin, vmax))
+                self.datacontroller.mass_range = (vmin, vmax)
 
         entry_vmax.bind("<Return>", lambda event: set_vmax())
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
@@ -752,7 +694,7 @@ class ParticleControls(ttk.Frame):
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
-        entry_vmin.set_value(self.datacontroller.get_radius_range()[0])
+        entry_vmin.set_value(self.datacontroller.radius_range[0])
         entry_vmin.grid(column=1, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -764,7 +706,7 @@ class ParticleControls(ttk.Frame):
                 entry_vmin.unfocus()
                 return
 
-            vmax = self.datacontroller.get_radius_range()[1]
+            vmax = self.datacontroller.radius_range[1]
 
             if vmin == 0:
                 entry_vmin.flash_invalid()
@@ -773,7 +715,7 @@ class ParticleControls(ttk.Frame):
             else:
                 entry_vmin.set_value(vmin)
                 entry_vmin.unfocus()
-                self.datacontroller.set_radius_range((vmin, vmax))
+                self.datacontroller.radius_range = (vmin, vmax)
 
         entry_vmin.bind("<Return>", lambda event: set_vmin())
         entry_vmin.bind("<FocusOut>", lambda event: entry_vmin.undo_last_change())
@@ -788,7 +730,7 @@ class ParticleControls(ttk.Frame):
 
         # Make vmax entry
         entry_vmax = FloatEntry(self, is_positive=True)
-        entry_vmax.set_value(self.datacontroller.get_radius_range()[1])
+        entry_vmax.set_value(self.datacontroller.radius_range[1])
         entry_vmax.grid(column=3, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -800,14 +742,14 @@ class ParticleControls(ttk.Frame):
                 entry_vmax.unfocus()
                 return
 
-            vmin = self.datacontroller.get_radius_range()[0]
+            vmin = self.datacontroller.radius_range[0]
 
             if vmax < vmin:
                 entry_vmax.flash_invalid()
             else:
                 entry_vmax.set_value(vmax)
                 entry_vmax.unfocus()
-                self.datacontroller.set_radius_range((vmin, vmax))
+                self.datacontroller.radius_range = (vmin, vmax)
 
         entry_vmax.bind("<Return>", lambda event: set_vmax())
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
@@ -829,7 +771,7 @@ class ParticleControls(ttk.Frame):
 
         # Make vmin entry
         entry_vmin = FloatEntry(self, is_positive=True)
-        entry_vmin.set_value(self.datacontroller.get_speed_range()[0])
+        entry_vmin.set_value(self.datacontroller.speed_range[0])
         entry_vmin.grid(column=1, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -841,14 +783,14 @@ class ParticleControls(ttk.Frame):
                 entry_vmin.unfocus()
                 return
 
-            vmax = self.datacontroller.get_speed_range()[1]
+            vmax = self.datacontroller.speed_range[1]
 
             if vmin > vmax:
                 entry_vmin.flash_invalid()
             else:
                 entry_vmin.set_value(vmin)
                 entry_vmin.unfocus()
-                self.datacontroller.set_speed_range((vmin, vmax))
+                self.datacontroller.speed_range = (vmin, vmax)
 
         entry_vmin.bind("<Return>", lambda event: set_vmin())
         entry_vmin.bind("<FocusOut>", lambda event: entry_vmin.undo_last_change())
@@ -863,7 +805,7 @@ class ParticleControls(ttk.Frame):
 
         # Make vmax entry
         entry_vmax = FloatEntry(self, is_positive=True)
-        entry_vmax.set_value(self.datacontroller.get_speed_range()[1])
+        entry_vmax.set_value(self.datacontroller.speed_range[1])
         entry_vmax.grid(column=3, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -875,14 +817,14 @@ class ParticleControls(ttk.Frame):
                 entry_vmax.unfocus()
                 return
 
-            vmin = self.datacontroller.get_speed_range()[0]
+            vmin = self.datacontroller.speed_range[0]
 
             if vmax < vmin:
                 entry_vmax.flash_invalid()
             else:
                 entry_vmax.set_value(vmax)
                 entry_vmax.unfocus()
-                self.datacontroller.set_speed_range((vmin, vmax))
+                self.datacontroller.speed_range = (vmin, vmax)
 
         entry_vmax.bind("<Return>", lambda event: set_vmax())
         entry_vmax.bind("<FocusOut>", lambda event: entry_vmax.undo_last_change())
@@ -942,7 +884,7 @@ class StageControls(ttk.Frame):
         x_label.grid(column=1, row=row, sticky="ew", padx=1)
 
         entry_grav_x = FloatEntry(self)
-        entry_grav_x.set_value(self.datacontroller.get_gravity()[0])
+        entry_grav_x.set_value(self.datacontroller.gravity[0])
         entry_grav_x.grid(column=2, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -954,11 +896,11 @@ class StageControls(ttk.Frame):
                 entry_grav_x.unfocus()
                 return
 
-            _, grav_y, grav_z = self.datacontroller.get_gravity()
+            _, grav_y, grav_z = self.datacontroller.gravity
 
             entry_grav_x.set_value(grav_x)
             entry_grav_x.unfocus()
-            self.datacontroller.set_gravity([grav_x, grav_y, grav_z])
+            self.datacontroller.gravity = [grav_x, grav_y, grav_z]
 
         entry_grav_x.bind("<Return>", lambda event: set_grav_x())
         entry_grav_x.bind("<FocusOut>", lambda event: entry_grav_x.undo_last_change())
@@ -973,7 +915,7 @@ class StageControls(ttk.Frame):
         y_label.grid(column=3, row=row, sticky="ew", padx=1)
 
         entry_grav_y = FloatEntry(self)
-        entry_grav_y.set_value(self.datacontroller.get_gravity()[1])
+        entry_grav_y.set_value(self.datacontroller.gravity[1])
         entry_grav_y.grid(column=4, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -985,11 +927,11 @@ class StageControls(ttk.Frame):
                 entry_grav_y.unfocus()
                 return
 
-            grav_x, _, grav_z = self.datacontroller.get_gravity()
+            grav_x, _, grav_z = self.datacontroller.gravity
 
             entry_grav_y.set_value(grav_y)
             entry_grav_y.unfocus()
-            self.datacontroller.set_gravity([grav_x, grav_y, grav_z])
+            self.datacontroller.gravity = [grav_x, grav_y, grav_z]
 
         entry_grav_y.bind("<Return>", lambda event: set_grav_y())
         entry_grav_y.bind("<FocusOut>", lambda event: entry_grav_y.undo_last_change())
@@ -1004,7 +946,7 @@ class StageControls(ttk.Frame):
         z_label.grid(column=5, row=row, sticky="ew", padx=1)
 
         entry_grav_z = FloatEntry(self)
-        entry_grav_z.set_value(self.datacontroller.get_gravity()[2])
+        entry_grav_z.set_value(self.datacontroller.gravity[2])
         entry_grav_z.grid(column=6, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -1016,11 +958,11 @@ class StageControls(ttk.Frame):
                 entry_grav_z.unfocus()
                 return
 
-            grav_x, grav_y, _ = self.datacontroller.get_gravity()
+            grav_x, grav_y, _ = self.datacontroller.gravity
 
             entry_grav_z.set_value(grav_z)
             entry_grav_z.unfocus()
-            self.datacontroller.set_gravity([grav_x, grav_y, grav_z])
+            self.datacontroller.gravity = [grav_x, grav_y, grav_z]
 
         entry_grav_z.bind("<Return>", lambda event: set_grav_z())
         entry_grav_z.bind("<FocusOut>", lambda event: entry_grav_z.undo_last_change())
@@ -1050,7 +992,7 @@ class StageControls(ttk.Frame):
         x_label.grid(column=1, row=row, sticky="ew", padx=1)
 
         entry_bbox_x = FloatEntry(self, is_positive=True)
-        entry_bbox_x.set_value(self.datacontroller.get_bbox_dims()[0])
+        entry_bbox_x.set_value(self.datacontroller.bbox_dims[0])
         entry_bbox_x.grid(column=2, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -1062,11 +1004,11 @@ class StageControls(ttk.Frame):
                 entry_bbox_x.unfocus()
                 return
 
-            _, bbox_y, bbox_z = self.datacontroller.get_bbox_dims()
+            _, bbox_y, bbox_z = self.datacontroller.bbox_dims
 
             entry_bbox_x.set_value(bbox_x)
             entry_bbox_x.unfocus()
-            self.datacontroller.set_bbox_dims([bbox_x, bbox_y, bbox_z])
+            self.datacontroller.bbox_dims = [bbox_x, bbox_y, bbox_z]
 
         entry_bbox_x.bind("<Return>", lambda event: set_bbox_x())
         entry_bbox_x.bind("<FocusOut>", lambda event: entry_bbox_x.undo_last_change())
@@ -1081,7 +1023,7 @@ class StageControls(ttk.Frame):
         y_label.grid(column=3, row=row, sticky="ew", padx=1)
 
         entry_bbox_y = FloatEntry(self, is_positive=True)
-        entry_bbox_y.set_value(self.datacontroller.get_bbox_dims()[1])
+        entry_bbox_y.set_value(self.datacontroller.bbox_dims[1])
         entry_bbox_y.grid(column=4, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -1093,11 +1035,11 @@ class StageControls(ttk.Frame):
                 entry_bbox_y.unfocus()
                 return
 
-            bbox_x, _, bbox_z = self.datacontroller.get_bbox_dims()
+            bbox_x, _, bbox_z = self.datacontroller.bbox_dims
 
             entry_bbox_y.set_value(bbox_y)
             entry_bbox_y.unfocus()
-            self.datacontroller.set_bbox_dims([bbox_x, bbox_y, bbox_z])
+            self.datacontroller.bbox_dims = [bbox_x, bbox_y, bbox_z]
 
         entry_bbox_y.bind("<Return>", lambda event: set_bbox_y())
         entry_bbox_y.bind("<FocusOut>", lambda event: entry_bbox_y.undo_last_change())
@@ -1112,7 +1054,7 @@ class StageControls(ttk.Frame):
         z_label.grid(column=5, row=row, sticky="ew", padx=1)
 
         entry_bbox_z = FloatEntry(self, is_positive=True)
-        entry_bbox_z.set_value(self.datacontroller.get_bbox_dims()[2])
+        entry_bbox_z.set_value(self.datacontroller.bbox_dims[2])
         entry_bbox_z.grid(column=6, row=row, sticky="ew")
 
         # Define enter and losefocus functionality
@@ -1124,11 +1066,11 @@ class StageControls(ttk.Frame):
                 entry_bbox_z.unfocus()
                 return
 
-            bbox_x, bbox_y, _ = self.datacontroller.get_bbox_dims()
+            bbox_x, bbox_y, _ = self.datacontroller.bbox_dims
 
             entry_bbox_z.set_value(bbox_z)
             entry_bbox_z.unfocus()
-            self.datacontroller.set_bbox_dims([bbox_x, bbox_y, bbox_z])
+            self.datacontroller.bbox_dims = [bbox_x, bbox_y, bbox_z]
 
         entry_bbox_z.bind("<Return>", lambda event: set_bbox_z())
         entry_bbox_z.bind("<FocusOut>", lambda event: entry_bbox_z.undo_last_change())
@@ -1147,19 +1089,18 @@ class Simulation(ParticleSim):
 
         self.datacontroller = datacontroller
 
-        width, height, depth = datacontroller.get_bbox_dims()
-        self.set_boundaries(width, height, depth)
-        self.set_gravity(datacontroller.get_gravity())
-        self.set_cor(datacontroller.get_cor())
+        self.dims = datacontroller.bbox_dims
+        self.gravity = datacontroller.gravity
+        self.cor = datacontroller.cor
 
         self.generate_particles()
 
     def generate_particles(self):
         """Create particles with random positions, velocities, masses, and radii."""
-        N = self.datacontroller.get_n_particles()
-        vmin, vmax = self.datacontroller.get_speed_range()
-        mmin, mmax = self.datacontroller.get_mass_range()
-        rmin, rmax = self.datacontroller.get_radius_range()
+        N = self.datacontroller.n_particles
+        vmin, vmax = self.datacontroller.speed_range
+        mmin, mmax = self.datacontroller.mass_range
+        rmin, rmax = self.datacontroller.radius_range
 
         width, height, depth = self.dims
 
@@ -1214,21 +1155,19 @@ class SimulationDisplay:
         pygame.display.set_caption(windowtitle)
         self.clock = pygame.time.Clock()
 
-        self.set_fps(fps)
+        self.fps = fps
 
-    def set_fps(self, fps):
-        """Set the target frame rate.
+    @property
+    def fps(self) -> int:
+        return self._fps
 
-        Parameters:
-            fps (int): Positive number of frames per second.
-        """
-        if not isinstance(fps, (int, np.integer)):
-            raise TypeError(f"Expected integer, got {type(fps)}.")
-
-        if fps < 1:
+    @fps.setter
+    def fps(self, value: int) -> None:
+        if not isinstance(value, (int, np.integer)):
+            raise TypeError(f"Expected integer, got {type(value)}.")
+        if value < 1:
             raise ValueError("Expected value greater than 0.")
-
-        self.fps = int(fps)
+        self._fps = int(value)
 
     def run(self):
         """Run the event, simulation-update, and rendering loop until the window closes."""
