@@ -6,7 +6,7 @@ import pygame
 import tkinter as tk
 from tkinter import ttk
 from decimal import Decimal, InvalidOperation
-from particlesim.simulation import Particle, ParticleSim, isnumeric, _valid_3d_vector
+from particlesim.simulation import Particle, ParticleSim, isnumeric, valid_3d_vector
 
 _NUMERIC_INTEGER_INPUT_PATTERN = re.compile(
     r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+]?\d*)?"
@@ -464,7 +464,7 @@ class DataController:
         Parameters:
             gravity (array-like): Numeric vector with shape (3,).
         """
-        self.gravity = _valid_3d_vector(gravity)
+        self.gravity = valid_3d_vector(gravity)
 
     def get_gravity(self):
         """Return the gravity vector.
@@ -480,7 +480,7 @@ class DataController:
         Parameters:
             bbox_dims (array-like): Width, height, and depth with shape (3,).
         """
-        bbox_dims = _valid_3d_vector(bbox_dims)
+        bbox_dims = valid_3d_vector(bbox_dims)
 
         if any([x < 0 for x in bbox_dims]):
             raise ValueError("Unphysical negative bounding box dimension(s).")

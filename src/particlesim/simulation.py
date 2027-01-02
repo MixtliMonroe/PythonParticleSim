@@ -1,47 +1,6 @@
 import numpy as np
 import numpy.typing as npt
-from typing import TypeAlias
-
-Numeric: TypeAlias = int | float | np.integer | np.floating
-
-
-# Define some numeric check
-def isnumeric(value):
-    """Return whether a value is one of the supported numeric scalar types.
-
-    Parameters:
-        value (object): Value to check.
-
-    Returns:
-        bool: Whether value is numeric.
-    """
-    return isinstance(value, Numeric)
-
-
-# Define some valid vector check method
-def _valid_3d_vector(vector):
-    """Validate and copy a numeric 3D vector.
-
-    Parameters:
-        vector (array-like): Vector to validate; must have shape (3,).
-
-    Returns:
-        np.ndarray: Copy of the validated vector.
-    """
-    try:
-        vector = np.asarray(vector)
-    except:
-        raise TypeError(
-            f"Invalid type to be interpreted as 3D vector, got {type(vector)}."
-        )
-
-    if vector.shape != (3,):
-        raise ValueError(f"Expected 1D vector with shape (3,), got {vector.shape}.")
-
-    if not issubclass(vector.dtype.type, Numeric):
-        raise TypeError(f"Expected a numeric vector, got {vector.dtype}.")
-
-    return vector.copy().astype(np.float64)
+from ._validation import Numeric, isnumeric, valid_3d_vector
 
 
 class Particle:
@@ -113,7 +72,7 @@ class Particle:
         Parameters:
             x (array-like): New numeric position; must have shape (3,).
         """
-        self.position = _valid_3d_vector(x)
+        self.position = valid_3d_vector(x)
 
     def change_position(self, dx):
         """Displace the particle by a 3D vector.
@@ -121,7 +80,7 @@ class Particle:
         Parameters:
             dx (array-like): Numeric displacement vector with shape (3,).
         """
-        self.position += _valid_3d_vector(dx)
+        self.position += valid_3d_vector(dx)
 
     def set_velocity(self, v):
         """Set the particle's velocity.
@@ -129,7 +88,7 @@ class Particle:
         Parameters:
             v (array-like): New numeric velocity vector with shape (3,).
         """
-        self.velocity = _valid_3d_vector(v)
+        self.velocity = valid_3d_vector(v)
 
     def change_velocity(self, dv):
         """Change the particle's velocity by a 3D vector.
@@ -137,7 +96,7 @@ class Particle:
         Parameters:
             dv (array-like): Numeric velocity change with shape (3,).
         """
-        self.velocity += _valid_3d_vector(dv)
+        self.velocity += valid_3d_vector(dv)
 
     def set_mass(self, mass):
         """Set the particle's non-negative mass.
@@ -238,7 +197,7 @@ class ParticleSim:
 
         if dims is None:
             dims = ParticleSim.default_dims
-        dims = _valid_3d_vector(dims)
+        dims = valid_3d_vector(dims)
         self.set_boundaries(dims[0], dims[1], dims[2])
 
         if gravity is None:
@@ -306,7 +265,7 @@ class ParticleSim:
         Parameters:
             gravity (array-like): Numeric gravity vector with shape (3,).
         """
-        gravity = _valid_3d_vector(gravity)
+        gravity = valid_3d_vector(gravity)
 
         self.gravity = gravity
 
