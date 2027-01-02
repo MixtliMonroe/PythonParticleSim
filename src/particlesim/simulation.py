@@ -114,14 +114,6 @@ class Particle:
     def position(self, value: npt.ArrayLike) -> None:
         self._position = _valid_3d_vector(value)
 
-    def change_position(self, dx):
-        """Displace the particle by a 3D vector.
-
-        Parameters:
-            dx (array-like): Numeric displacement vector with shape (3,).
-        """
-        self._position += _valid_3d_vector(dx)
-
     @property
     def velocity(self) -> np.ndarray:
         return self._velocity
@@ -130,13 +122,10 @@ class Particle:
     def velocity(self, value: npt.ArrayLike) -> None:
         self._velocity = _valid_3d_vector(value)
 
-    def change_velocity(self, dv):
-        """Change the particle's velocity by a 3D vector.
-
-        Parameters:
-            dv (array-like): Numeric velocity change with shape (3,).
-        """
-        self._velocity += _valid_3d_vector(dv)
+    def _advance(self, displacement: np.ndarray, velocity_change: np.ndarray) -> None:
+        """Apply internal 3D deltas without repeating property validation."""
+        self._position += displacement
+        self._velocity += velocity_change
 
     @property
     def mass(self) -> Numeric:
@@ -301,9 +290,7 @@ class ParticleSim:
     @gravity.setter
     def gravity(self, value: npt.ArrayLike) -> None:
         self._gravity = _valid_3d_vector(value)
-        self._point_of_lowest_gpe = np.where(
-            np.sign(self._gravity) == 1, self.dims, 0
-        )
+        self._point_of_lowest_gpe = np.where(np.sign(self._gravity) == 1, self.dims, 0)
 
     @property
     def cor(self) -> Numeric:
@@ -436,8 +423,10 @@ class ParticleSim:
             dt (numeric): Duration of the time step. Defaults to 1e-3.
         """
         for P in self.particles:
-            P.change_position(P.velocity * dt + self.gravity / 2 * dt**2)
-            P.change_velocity(self.gravity * dt)
+            P._advance(
+                P.velocity * dt + self.gravity / 2 * dt**2,
+                self.gravity * dt,
+            )
         self._boundary_conditions()
         self._collide_particles_pairwise()
 
@@ -480,8 +469,8 @@ class ParticleSim:
         # Update velocities
         deltaV1 = (normal_impulse / particle1.mass) * collision_normal
         deltaV2 = -(normal_impulse / particle2.mass) * collision_normal
-        particle1.change_velocity(deltaV1)
-        particle2.change_velocity(deltaV2)
+        particle1._velocity = particle1.velocity + deltaV1
+        particle2._velocity = particle2.velocity + deltaV2
 
         # Snap particles apart so that the numerics don't cause them to clip
         # Keeping the centre of mass constant
@@ -490,10 +479,10 @@ class ParticleSim:
         centre_of_mass = (
             particle1.mass * particle1.position + particle2.mass * particle2.position
         ) / total_mass
-        particle1.position = (
+        particle1._position = (
             centre_of_mass - collision_normal * sum_radii * particle2.mass / total_mass
         )
-        particle2.position = (
+        particle2._position = (
             centre_of_mass + collision_normal * sum_radii * particle1.mass / total_mass
         )
 
