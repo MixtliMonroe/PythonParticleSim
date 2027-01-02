@@ -1,47 +1,6 @@
 import numpy as np
 import numpy.typing as npt
-from typing import TypeAlias
-
-Numeric: TypeAlias = int | float | np.integer | np.floating
-
-
-# Define some numeric check
-def isnumeric(value):
-    """Return whether a value is one of the supported numeric scalar types.
-
-    Parameters:
-        value (object): Value to check.
-
-    Returns:
-        bool: Whether value is numeric.
-    """
-    return isinstance(value, Numeric)
-
-
-# Define some valid vector check method
-def _valid_3d_vector(vector):
-    """Validate and copy a numeric 3D vector.
-
-    Parameters:
-        vector (array-like): Vector to validate; must have shape (3,).
-
-    Returns:
-        np.ndarray: Copy of the validated vector.
-    """
-    try:
-        vector = np.asarray(vector)
-    except:
-        raise TypeError(
-            f"Invalid type to be interpreted as 3D vector, got {type(vector)}."
-        )
-
-    if vector.shape != (3,):
-        raise ValueError(f"Expected 1D vector with shape (3,), got {vector.shape}.")
-
-    if not issubclass(vector.dtype.type, Numeric):
-        raise TypeError(f"Expected a numeric vector, got {vector.dtype}.")
-
-    return vector.copy().astype(np.float64)
+from ._validation import Numeric, isnumeric, valid_3d_vector
 
 
 class Particle:
@@ -112,7 +71,7 @@ class Particle:
 
     @position.setter
     def position(self, value: npt.ArrayLike) -> None:
-        self._position = _valid_3d_vector(value)
+        self._position = valid_3d_vector(value)
 
     @property
     def velocity(self) -> np.ndarray:
@@ -120,7 +79,7 @@ class Particle:
 
     @velocity.setter
     def velocity(self, value: npt.ArrayLike) -> None:
-        self._velocity = _valid_3d_vector(value)
+        self._velocity = valid_3d_vector(value)
 
     def _advance(self, displacement: np.ndarray, velocity_change: np.ndarray) -> None:
         """Apply internal 3D deltas without repeating property validation."""
@@ -289,7 +248,7 @@ class ParticleSim:
 
     @gravity.setter
     def gravity(self, value: npt.ArrayLike) -> None:
-        self._gravity = _valid_3d_vector(value)
+        self._gravity = valid_3d_vector(value)
         self._point_of_lowest_gpe = np.where(np.sign(self._gravity) == 1, self.dims, 0)
 
     @property
@@ -314,7 +273,7 @@ class ParticleSim:
 
     @dims.setter
     def dims(self, value: npt.ArrayLike) -> None:
-        dims = _valid_3d_vector(value)
+        dims = valid_3d_vector(value)
         if any(dimension < 0 for dimension in dims):
             raise ValueError("Unphysical negative boundary dimension.")
         self._dims = dims
